@@ -179,7 +179,7 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 .inv-thumb { width: 42px; height: 42px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); margin-top: 4px; display: block; }
 .stat-chip { display: inline-block; padding: 3px 9px; border-radius: 999px; background: var(--ivory); border: 1px solid var(--line); font-size: .72rem; font-weight: 600; }
 
-/* QR Tag Modal */
+/* Printable QR Tag Modal & Edit Item Modal */
 .qr-modal {
   position: fixed; inset: 0; background: rgba(7,31,26,.65);
   display: grid; place-items: center; z-index: 200; padding: 16px;
@@ -188,6 +188,43 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   width: min(300px, 100%); background: #fff; border: 2px solid var(--gold);
   border-radius: 12px; padding: 18px; box-shadow: 0 24px 60px rgba(0,0,0,.35);
 }
+.edit-modal-card {
+  width: min(640px, 100%); max-height: 90vh; overflow-y: auto;
+  background: #fff; border: 2px solid var(--gold);
+  border-radius: 14px; padding: 22px; box-shadow: 0 28px 70px rgba(0,0,0,.42);
+}
+
+/* Recommended Photo Size Hints & Banner Editor */
+.size-hint {
+  display: inline-block; margin-top: 4px; padding: 3px 8px;
+  border-radius: 5px; background: #fdf6e3; border: 1px solid rgba(198,160,82,.45);
+  color: #6b4e16; font-size: 0.72rem; font-weight: 600; line-height: 1.35;
+}
+.size-cheat-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 8px; margin-bottom: 18px;
+}
+.size-cheat-item {
+  background: var(--ivory); border: 1px solid var(--line); border-radius: 8px;
+  padding: 9px 12px; font-size: 0.78rem;
+}
+.size-cheat-item strong { display: block; color: var(--emerald); font-size: 0.8rem; }
+.size-cheat-item span { color: #7a5815; font-weight: 700; }
+.banner-edit-box {
+  border: 1px solid var(--line); border-radius: 10px; padding: 16px;
+  background: #fcfaf5; margin-bottom: 16px;
+}
+.banner-edit-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap; margin-bottom: 12px;
+  padding-bottom: 10px; border-bottom: 1px solid var(--line);
+}
+.banner-edit-head h3 { font-family: var(--font-display); font-size: 1.35rem; color: var(--emerald); }
+.banner-preview {
+  width: 100%; max-height: 135px; object-fit: cover; border-radius: 8px;
+  border: 1px solid var(--line); background: #eee; margin-top: 6px;
+}
+.banner-preview--square { max-width: 170px; aspect-ratio: 5 / 4; }
 
 /* Printable GST Invoice */
 .printable-bill { background: #fff; border: 1.5px solid var(--emerald); }
@@ -206,7 +243,7 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 @media print {
   body { background: #fff !important; }
   .topbar, .kpi-grid, .tabs, .toast, .no-print, #loginScreen, #schemaV2Banner,
-  #panel-owner, #panel-rates, #panel-bookings, #panel-catalogue, #panel-ledger, #panel-settings { display: none !important; }
+  #panel-owner, #panel-rates, #panel-bookings, #panel-catalogue, #panel-banners, #panel-ledger, #panel-settings, #editItemModal { display: none !important; }
   .main-content, .container { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
   .panel.active { display: block !important; }
   .printable-bill { border: none !important; box-shadow: none !important; padding: 0 !important; }

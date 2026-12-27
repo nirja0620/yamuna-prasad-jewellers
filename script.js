@@ -224,11 +224,39 @@
     if ($('rateModalUpdated')) $('rateModalUpdated').textContent = updatedTxt;
     if ($('openRateModalBtn')) $('openRateModalBtn').title = updatedTxt;
 
-    // Ready-to-Ship Privilege / Slow-Stock Promo Band (Admin-Controlled!)
+    // Ready-to-Ship Privilege / Slow-Stock Promo Band + Full CMS Banners (Admin-Controlled!)
+    const bn = SETTINGS.banners && typeof SETTINGS.banners === 'object' ? SETTINGS.banners : {};
+    const bnSlides = Array.isArray(bn.slides) ? bn.slides : [];
+    for (let i = 0; i < 3; i++) {
+      const sl = bnSlides[i];
+      if (!sl || typeof sl !== 'object') continue;
+      if (sl.img && $(`campSlide${i}Img`)) $(`campSlide${i}Img`).src = safeUrl(sl.img, $(`campSlide${i}Img`).src);
+      if (sl.eyebrow && $(`campSlide${i}Eyebrow`)) $(`campSlide${i}Eyebrow`).textContent = sl.eyebrow;
+      if (sl.title && $(`campSlide${i}Title`)) {
+        $(`campSlide${i}Title`).innerHTML = esc(String(sl.title)).replace(/\\n|\n/g, '<br />');
+      }
+      if (sl.sub && $(`campSlide${i}Sub`)) $(`campSlide${i}Sub`).textContent = sl.sub;
+      const btn = $(`campSlide${i}Btn`);
+      if (btn) {
+        if (sl.ctaCat) btn.dataset.campCat = sl.ctaCat;
+        if (sl.ctaText) btn.innerHTML = `${esc(sl.ctaText)} <span class="camp-arr">↗</span>`;
+      }
+    }
+    if (bn.split1Img && $('campSplit1Img')) $('campSplit1Img').src = safeUrl(bn.split1Img, $('campSplit1Img').src);
+    if (bn.split1Eyebrow && $('campSplit1Eyebrow')) $('campSplit1Eyebrow').textContent = bn.split1Eyebrow;
+    if (bn.split1Title && $('campSplit1Title')) $('campSplit1Title').textContent = bn.split1Title;
+    if (bn.split1Sub && $('campSplit1Sub')) $('campSplit1Sub').textContent = bn.split1Sub;
+
+    if (bn.bespokeImg && $('campBespokeImg')) $('campBespokeImg').src = safeUrl(bn.bespokeImg, $('campBespokeImg').src);
+    if (bn.bespokeEyebrow && $('campBespokeEyebrow')) $('campBespokeEyebrow').textContent = bn.bespokeEyebrow;
+    if (bn.bespokeTitle && $('campBespokeTitle')) $('campBespokeTitle').textContent = bn.bespokeTitle;
+    if (bn.bespokeSub && $('campBespokeSub')) $('campBespokeSub').textContent = bn.bespokeSub;
+
     const promoBand = $('promoVaultBand');
     const promoCount = CATALOGUE.filter((x) => x.isPromo && x.inStock !== false).length;
     if (promoBand) {
       promoBand.hidden = SETTINGS.promoEnabled === false;
+      if (bn.promoImg && $('promoVaultImg')) $('promoVaultImg').src = safeUrl(bn.promoImg, $('promoVaultImg').src);
       if ($('promoVaultTag')) $('promoVaultTag').textContent = SETTINGS.promoTag || 'Limited Pieces · Ready Today';
       if ($('promoVaultTitle')) $('promoVaultTitle').textContent = SETTINGS.promoTitle || 'Festive Privilege on Selected Showroom Pieces';
       if ($('promoVaultSub')) $('promoVaultSub').textContent = SETTINGS.promoSub || 'Special making-charge privilege & instant Motihari pickup on curated ready-to-wear designs.';

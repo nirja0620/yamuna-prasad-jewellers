@@ -143,10 +143,7 @@
     $('setPhoneWa').value = s.phoneWa || '919939212560';
     if ($('setVipFee')) $('setVipFee').value = s.vipFee ?? 999;
     if ($('setUpiId')) $('setUpiId').value = s.upiId || 'nirja@pingpay';
-    if ($('setPromoEnabled')) $('setPromoEnabled').checked = s.promoEnabled !== false;
-    if ($('setPromoTag')) $('setPromoTag').value = s.promoTag || 'Limited Pieces · Ready Today';
-    if ($('setPromoTitle')) $('setPromoTitle').value = s.promoTitle || 'Festive Privilege on Selected Showroom Pieces';
-    if ($('setPromoSub')) $('setPromoSub').value = s.promoSub || '';
+    populateBannersForm();
     const rzpBox = $('rzpStatusBox');
     if (rzpBox) {
       rzpBox.innerHTML = state.razorpayEnabled
@@ -243,19 +240,110 @@
     }).join('');
   }
 
+  const DEFAULT_CAMPAIGN_SLIDES = [
+    {
+      eyebrow: 'Handpicked for the Wedding Season',
+      title: 'ROYAL 22K BRIDAL\nSIGNATURE EDIT',
+      sub: 'Timeless Rani Haars, sculpted temple kadas & heirloom polki suites — crafted for unforgettable moments in Motihari.',
+      ctaText: 'Explore Bridal',
+      ctaCat: 'bridal',
+      img: 'assets/images/hero-gold-bridal.jpg'
+    },
+    {
+      eyebrow: 'Forever Sparkling · New Arrivals',
+      title: 'SOLITAIRE & DIAMOND\nLUMINOUS VAULT',
+      sub: 'Brilliant-cut engagement rings, pavé pendants & modern everyday diamonds crafted in hallmarked 18K gold.',
+      ctaText: 'Explore Diamonds',
+      ctaCat: 'diamond',
+      img: 'assets/images/cat-halo-ring.jpg'
+    },
+    {
+      eyebrow: 'Curated Showroom Privilege',
+      title: 'FESTIVE GOLD &\nNEW ARRIVALS 2026',
+      sub: 'Discover fresh showroom launches alongside selected ready-to-wear pieces with special making-charge privilege.',
+      ctaText: 'View Gold Edit',
+      ctaCat: 'gold',
+      img: 'assets/images/editorial-gold-drape.jpg'
+    }
+  ];
+
+  function populateBannersForm() {
+    if (!$('bannersForm')) return;
+    const s = state.settings || {};
+    const b = s.banners && typeof s.banners === 'object' ? s.banners : {};
+    const slides = Array.isArray(b.slides) ? b.slides : [];
+
+    $('bannerPromoEnabled').checked = s.promoEnabled !== false;
+    $('bannerPromoTag').value = s.promoTag || 'Limited Pieces · Ready Today';
+    $('bannerPromoTitle').value = s.promoTitle || 'Festive Privilege on Selected Showroom Pieces';
+    $('bannerPromoSub').value = s.promoSub || 'Special making-charge privilege & instant Motihari pickup on curated ready-to-wear designs.';
+    const pImg = safeUrl(b.promoImg, 'assets/images/cat-gold-necklace.jpg');
+    $('bannerPromoUrl').value = pImg;
+    $('bannerPromoPreview').src = pImg;
+
+    for (let i = 0; i < 3; i++) {
+      const def = DEFAULT_CAMPAIGN_SLIDES[i];
+      const sl = slides[i] && typeof slides[i] === 'object' ? slides[i] : {};
+      $(`cs${i}Eyebrow`).value = sl.eyebrow || def.eyebrow;
+      $(`cs${i}Title`).value = String(sl.title || def.title).replace(/<br\s*\/?>/gi, '\n').replace(/\n/g, '\\n');
+      $(`cs${i}Sub`).value = sl.sub || def.sub;
+      $(`cs${i}CtaText`).value = sl.ctaText || def.ctaText;
+      $(`cs${i}CtaCat`).value = sl.ctaCat || def.ctaCat;
+      const img = safeUrl(sl.img, def.img);
+      $(`cs${i}Url`).value = img;
+      $(`cs${i}Preview`).src = img;
+    }
+
+    $('sp1Eyebrow').value = b.split1Eyebrow || 'A Little More to Love';
+    $('sp1Title').value = b.split1Title || 'Exclusive 22KT Collection';
+    $('sp1Sub').value = b.split1Sub || 'Sculpted temple kadas, bridal stacks & heirloom necklaces with transparent live counter pricing.';
+    const sp1Img = safeUrl(b.split1Img, 'assets/images/cat-dark-bangles.jpg');
+    $('sp1Url').value = sp1Img;
+    $('sp1Preview').src = sp1Img;
+
+    $('bspEyebrow').value = b.bespokeEyebrow || 'Personalized Craftsmanship & Exchange';
+    $('bspTitle').value = b.bespokeTitle || 'CRAFTED JUST FOR YOUR STORY';
+    $('bspSub').value = b.bespokeSub || 'Custom bridal sets made to order (locked or open rate) & transparent old gold exchange right at our Rajendra Nagar showroom.';
+    const bspImg = safeUrl(b.bespokeImg, 'assets/images/editorial-showroom.jpg');
+    $('bspUrl').value = bspImg;
+    $('bspPreview').src = bspImg;
+  }
+
+  function bindBannerPreview(fileId, urlId, previewId) {
+    $(fileId)?.addEventListener('change', (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const objUrl = URL.createObjectURL(f);
+      $(previewId).src = objUrl;
+    });
+    $(urlId)?.addEventListener('input', (e) => {
+      const u = e.target.value.trim();
+      if (u) $(previewId).src = safeUrl(u);
+    });
+  }
+  bindBannerPreview('bannerPromoFile', 'bannerPromoUrl', 'bannerPromoPreview');
+  bindBannerPreview('cs0File', 'cs0Url', 'cs0Preview');
+  bindBannerPreview('cs1File', 'cs1Url', 'cs1Preview');
+  bindBannerPreview('cs2File', 'cs2Url', 'cs2Preview');
+  bindBannerPreview('sp1File', 'sp1Url', 'sp1Preview');
+  bindBannerPreview('bspFile', 'bspUrl', 'bspPreview');
+
   function renderCatalogue() {
     $('adminCatGrid').innerHTML = state.catalogue.map((it) => `
       <article class="cat-card">
         <img src="${esc(safeUrl(it.img))}" alt="${esc(it.title)}" onerror="this.src='assets/images/shop-gallery-1.jpg'" />
         <div class="cat-card__body">
-          <span class="cat-card__meta">${esc(it.catLabel || it.category)} · ${esc(it.purityKey?.toUpperCase() || '')} · ${it.inStock === false ? 'SOLD OUT' : 'IN STOCK'}${it.isPromo ? ' · ★ OFFER' : ''}</span>
+          <span class="cat-card__meta">${esc(it.catLabel || it.category)} · ${esc(it.purityKey?.toUpperCase() || '')} · ${it.inStock === false ? 'SOLD OUT' : 'IN STOCK'}${it.isPromo ? ` · ★ ${esc(it.promoLabel || 'OFFER')}` : ''}</span>
           <strong>${esc(it.title)}</strong>
           <small style="color:var(--muted)">${esc(it.weightLabel || it.weightGrams + ' g')} · Making ${it.makingPct ?? 10}%${it.huid ? ` · HUID ${esc(it.huid)}` : ''}</small>
           <div class="cat-card__btns" style="grid-template-columns:1fr 1fr">
-            <button type="button" class="btn btn-outline btn-sm" data-toggle-promo="${esc(it.id)}" data-cur="${Boolean(it.isPromo)}">${it.isPromo ? 'Remove Offer' : '★ Offer Tag'}</button>
-            <button type="button" class="btn btn-outline btn-sm" data-toggle-stock="${esc(it.id)}" data-cur="${it.inStock !== false}">${it.inStock === false ? 'Mark Available' : 'Sold Out'}</button>
+            <button type="button" class="btn btn-emerald btn-sm" data-edit-cat="${esc(it.id)}">✎ Edit</button>
+            <button type="button" class="btn btn-outline btn-sm" data-toggle-promo="${esc(it.id)}" data-cur="${Boolean(it.isPromo)}">${it.isPromo ? 'No Offer' : '★ Offer'}</button>
           </div>
-          <button type="button" class="btn btn-danger btn-sm" style="margin-top:6px;width:100%" data-del-cat="${esc(it.id)}">Delete</button>
+          <div class="cat-card__btns" style="grid-template-columns:1fr 1fr;padding-top:4px">
+            <button type="button" class="btn btn-outline btn-sm" data-toggle-stock="${esc(it.id)}" data-cur="${it.inStock !== false}">${it.inStock === false ? 'In Stock' : 'Sold Out'}</button>
+            <button type="button" class="btn btn-danger btn-sm" data-del-cat="${esc(it.id)}">Delete</button>
+          </div>
         </div>
       </article>
     `).join('');
@@ -327,18 +415,81 @@
           phoneWa: $('setPhoneWa').value.trim(),
           vipFee: Number.isFinite(Number($('setVipFee').value)) ? Number($('setVipFee').value) : 999,
           upiId: $('setUpiId').value.trim(),
-          qrUrl,
-          promoEnabled: $('setPromoEnabled') ? $('setPromoEnabled').checked : true,
-          promoTag: $('setPromoTag') ? $('setPromoTag').value.trim() : 'Limited Pieces · Ready Today',
-          promoTitle: $('setPromoTitle') ? $('setPromoTitle').value.trim() : 'Festive Privilege on Selected Showroom Pieces',
-          promoSub: $('setPromoSub') ? $('setPromoSub').value.trim() : ''
+          qrUrl
         })
       });
       state.settings = res.settings;
       if ($('setQrFile')) $('setQrFile').value = '';
-      toast('Banner settings, VIP fee, UPI ID & QR saved to cloud!');
+      toast('Settings, VIP fee, UPI ID & QR saved to cloud!');
     } catch (err) {
       toast(err.message, true);
+    }
+  });
+
+  async function maybeUploadBanner(fileId, urlId, maxDim = 1600) {
+    const file = $(fileId)?.files?.[0];
+    if (file) {
+      const compressed = await compressImage(file, maxDim, 0.84);
+      const up = await api('/api/admin/upload', { method: 'POST', body: JSON.stringify({ dataUrl: compressed }) });
+      $(fileId).value = '';
+      return up.url;
+    }
+    return $(urlId).value.trim();
+  }
+
+  $('bannersForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = $('saveBannersBtn');
+    const orig = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Uploading & Saving Banners...';
+    try {
+      const [promoImg, cs0Img, cs1Img, cs2Img, sp1Img, bspImg] = await Promise.all([
+        maybeUploadBanner('bannerPromoFile', 'bannerPromoUrl', 1100),
+        maybeUploadBanner('cs0File', 'cs0Url', 1600),
+        maybeUploadBanner('cs1File', 'cs1Url', 1600),
+        maybeUploadBanner('cs2File', 'cs2Url', 1600),
+        maybeUploadBanner('sp1File', 'sp1Url', 1100),
+        maybeUploadBanner('bspFile', 'bspUrl', 1600)
+      ]);
+      const slides = [cs0Img, cs1Img, cs2Img].map((img, i) => ({
+        eyebrow: $(`cs${i}Eyebrow`).value.trim(),
+        title: $(`cs${i}Title`).value.trim().replace(/\\n/g, '\n'),
+        sub: $(`cs${i}Sub`).value.trim(),
+        ctaText: $(`cs${i}CtaText`).value.trim() || 'Explore',
+        ctaCat: $(`cs${i}CtaCat`).value,
+        img: safeUrl(img, DEFAULT_CAMPAIGN_SLIDES[i].img)
+      }));
+      const banners = {
+        slides,
+        promoImg: safeUrl(promoImg, 'assets/images/cat-gold-necklace.jpg'),
+        split1Eyebrow: $('sp1Eyebrow').value.trim(),
+        split1Title: $('sp1Title').value.trim(),
+        split1Sub: $('sp1Sub').value.trim(),
+        split1Img: safeUrl(sp1Img, 'assets/images/cat-dark-bangles.jpg'),
+        bespokeEyebrow: $('bspEyebrow').value.trim(),
+        bespokeTitle: $('bspTitle').value.trim(),
+        bespokeSub: $('bspSub').value.trim(),
+        bespokeImg: safeUrl(bspImg, 'assets/images/editorial-showroom.jpg')
+      };
+      const res = await api('/api/admin/settings', {
+        method: 'PUT',
+        body: JSON.stringify({
+          promoEnabled: $('bannerPromoEnabled').checked,
+          promoTag: $('bannerPromoTag').value.trim(),
+          promoTitle: $('bannerPromoTitle').value.trim(),
+          promoSub: $('bannerPromoSub').value.trim(),
+          banners
+        })
+      });
+      state.settings = res.settings;
+      populateBannersForm();
+      toast('All Banners & Special Offers updated LIVE on website!');
+    } catch (err) {
+      toast(err.message, true);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = orig;
     }
   });
 
@@ -468,7 +619,74 @@
     }
   });
 
+  function closeEditModal() {
+    if ($('editItemModal')) $('editItemModal').hidden = true;
+  }
+  $('closeEditModal')?.addEventListener('click', closeEditModal);
+  $('cancelEditBtn')?.addEventListener('click', closeEditModal);
+  $('editItemModal')?.addEventListener('click', (e) => {
+    if (e.target === $('editItemModal')) closeEditModal();
+  });
+
+  $('editItemForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = $('editItemId').value;
+    if (!id) return;
+    const btn = $('saveEditItemBtn');
+    const orig = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Saving...';
+    try {
+      const res = await api(`/api/admin/catalogue/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          title: $('editTitle').value.trim(),
+          badge: $('editBadge').value.trim(),
+          huid: $('editHuid').value.trim().toUpperCase(),
+          weightGrams: Number($('editWeightGrams').value) || 0,
+          weightLabel: $('editWeightLabel').value.trim(),
+          makingPct: Number($('editMakingPct').value) || 0,
+          stoneValue: Number($('editStoneValue').value) || 0,
+          fixedPrice: Number($('editFixedPrice').value) || 0,
+          promoLabel: $('editPromoLabel').value.trim() || 'Special Offer',
+          isPromo: $('editIsPromo').checked,
+          featured: $('editFeatured').checked,
+          inStock: $('editInStock').checked
+        })
+      });
+      state.catalogue = res.catalogue;
+      closeEditModal();
+      renderAll();
+      toast('Item updated live on website!');
+    } catch (err) {
+      toast(err.message, true);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = orig;
+    }
+  });
+
   $('adminCatGrid').addEventListener('click', async (e) => {
+    const editBtn = e.target.closest('[data-edit-cat]');
+    if (editBtn) {
+      const item = state.catalogue.find((x) => x.id === editBtn.dataset.editCat);
+      if (!item || !$('editItemModal')) return;
+      $('editItemId').value = item.id;
+      $('editTitle').value = item.title || '';
+      $('editBadge').value = item.badge || '';
+      $('editHuid').value = item.huid || '';
+      $('editWeightGrams').value = Number(item.weightGrams) || 0;
+      $('editWeightLabel').value = item.weightLabel || '';
+      $('editMakingPct').value = Number(item.makingPct) ?? 10;
+      $('editStoneValue').value = Number(item.stoneValue) || 0;
+      $('editFixedPrice').value = Number(item.fixedPrice) || 0;
+      $('editPromoLabel').value = item.promoLabel || 'Special Offer';
+      $('editIsPromo').checked = Boolean(item.isPromo);
+      $('editFeatured').checked = Boolean(item.featured);
+      $('editInStock').checked = item.inStock !== false;
+      $('editItemModal').hidden = false;
+      return;
+    }
     const promo = e.target.closest('[data-toggle-promo]');
     if (promo) {
       const id = promo.dataset.togglePromo;

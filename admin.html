@@ -82,6 +82,7 @@
         <button type="button" class="tab active" data-tab="rates">Live Rates</button>
         <button type="button" class="tab" data-tab="bookings">Bookings</button>
         <button type="button" class="tab" data-tab="catalogue">Photos &amp; HUID</button>
+        <button type="button" class="tab priv-only" data-tab="banners" id="bannersTabBtn">Banners &amp; Offers</button>
         <button type="button" class="tab" data-tab="inventory">Stock &amp; QR</button>
         <button type="button" class="tab" data-tab="ledger">Udhaar &amp; Orders</button>
         <button type="button" class="tab" data-tab="billing">GST Billing</button>
@@ -276,6 +277,7 @@
             <div class="field">
               <label for="itemPhotoFile">Upload Photo (Phone / PC)</label>
               <input type="file" id="itemPhotoFile" accept="image/*" />
+              <span class="size-hint">Best size: 1000 × 1250 px (4:5 portrait) ya 1000 × 1000 px (1:1 square)</span>
             </div>
             <div class="field"><label for="itemBadge">Badge Text</label><input type="text" id="itemBadge" value="In-Store Photo" /></div>
             <div class="field"><label for="itemHuid">BIS HUID (6-char, optional)</label><input type="text" id="itemHuid" maxlength="12" placeholder="e.g. AB12CD" /></div>
@@ -291,8 +293,165 @@
 
         <div class="panel-card">
           <h2>Manage Live Website Catalogue</h2>
-          <p class="panel-sub">Toggle In-Stock / Sold Out or Featured status instantly, or remove items.</p>
+          <p class="panel-sub">Click <strong>Edit</strong> to change title, weight, making %, HUID, or custom offer label (like “0% Making” / “Last Piece”). Toggle stock or offer anytime.</p>
           <div class="cat-grid" id="adminCatGrid"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3B: BANNERS, OFFERS & PROMO ADS (Owner / Developer Only) -->
+      <section class="panel" id="panel-banners">
+        <div class="panel-card">
+          <h2>Banners, Offers &amp; Advertisement Control</h2>
+          <p class="panel-sub">Edit every homepage advertisement banner, offer card &amp; text here. Saving updates the live website immediately for all visitors.</p>
+
+          <div class="size-cheat-grid" aria-label="Recommended photo sizes">
+            <div class="size-cheat-item"><strong>Campaign Slider (3 Ads)</strong><span>1600 × 700 px</span> · Keep jewellery right</div>
+            <div class="size-cheat-item"><strong>Offer &amp; Split Cards (2)</strong><span>1000 × 800 px</span> · Landscape 5:4</div>
+            <div class="size-cheat-item"><strong>Wide Exchange Strip</strong><span>1600 × 520 px</span> · Ultra-wide 3:1</div>
+            <div class="size-cheat-item"><strong>Product / Item Photos</strong><span>1000 × 1250 px</span> · 4:5 or 1:1</div>
+            <div class="size-cheat-item"><strong>UPI QR Code</strong><span>600 × 600 px</span> · Keep white border</div>
+          </div>
+
+          <form id="bannersForm">
+            <!-- Special Offer Card -->
+            <div class="banner-edit-box" style="border-color:var(--gold);background:#fdf9ee">
+              <div class="banner-edit-head">
+                <h3>★ Special Offer Card (Homepage Right Split Card)</h3>
+                <label style="display:inline-flex;align-items:center;gap:6px;font-size:.84rem;font-weight:600;color:var(--emerald)">
+                  <input type="checkbox" id="bannerPromoEnabled" checked /> Show Offer Card Live
+                </label>
+              </div>
+              <div class="form-grid-3">
+                <div class="field"><label for="bannerPromoTag">Offer Badge Text</label><input type="text" id="bannerPromoTag" placeholder="Limited Pieces · Ready Today" /></div>
+                <div class="field" style="grid-column:span 2"><label for="bannerPromoTitle">Offer Headline</label><input type="text" id="bannerPromoTitle" placeholder="Festive Privilege on Selected Showroom Pieces" /></div>
+                <div class="field field--full"><label for="bannerPromoSub">Offer Details / Subtitle</label><input type="text" id="bannerPromoSub" placeholder="Special making-charge privilege & instant Motihari pickup..." /></div>
+                <div class="field">
+                  <label for="bannerPromoFile">Upload Offer Photo</label>
+                  <input type="file" id="bannerPromoFile" accept="image/*" />
+                  <span class="size-hint">Size: 1000 × 800 px (5:4) · Full photo dikhega</span>
+                </div>
+                <div class="field">
+                  <label for="bannerPromoUrl">Or Image URL</label>
+                  <input type="text" id="bannerPromoUrl" placeholder="assets/images/cat-gold-necklace.jpg" />
+                </div>
+                <div class="field">
+                  <label>Current Preview</label>
+                  <img id="bannerPromoPreview" class="banner-preview banner-preview--square" src="assets/images/cat-gold-necklace.jpg" alt="Offer banner preview" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Campaign Ad Slider 1 -->
+            <div class="banner-edit-box">
+              <div class="banner-edit-head"><h3>Campaign Ad Slide 1 (Top Big Banner)</h3></div>
+              <div class="form-grid-3">
+                <div class="field"><label for="cs0Eyebrow">Small Top Label</label><input type="text" id="cs0Eyebrow" placeholder="Handpicked for the Wedding Season" /></div>
+                <div class="field"><label for="cs0Title">Main Heading (use \n for new line)</label><input type="text" id="cs0Title" placeholder="ROYAL 22K BRIDAL\nSIGNATURE EDIT" /></div>
+                <div class="field"><label for="cs0CtaCat">Button Opens Collection</label>
+                  <select id="cs0CtaCat">
+                    <option value="bridal">Bridal Sets</option><option value="gold">Gold</option><option value="diamond">Diamonds</option>
+                    <option value="earrings">Jhumkas</option><option value="bangles">Bangles</option><option value="silver">Silver</option>
+                    <option value="promo">Special Offers</option><option value="all">All Jewellery</option>
+                  </select>
+                </div>
+                <div class="field" style="grid-column:span 2"><label for="cs0Sub">Short Description</label><input type="text" id="cs0Sub" /></div>
+                <div class="field"><label for="cs0CtaText">Button Text</label><input type="text" id="cs0CtaText" placeholder="Explore Bridal" /></div>
+                <div class="field">
+                  <label for="cs0File">Upload Banner Photo</label>
+                  <input type="file" id="cs0File" accept="image/*" />
+                  <span class="size-hint">Size: 1600 × 700 px (2.3:1) · Jewellery right side rakhein</span>
+                </div>
+                <div class="field"><label for="cs0Url">Or Image URL</label><input type="text" id="cs0Url" placeholder="assets/images/hero-gold-bridal.jpg" /></div>
+                <div class="field"><label>Preview</label><img id="cs0Preview" class="banner-preview" src="assets/images/hero-gold-bridal.jpg" alt="Slide 1 preview" /></div>
+              </div>
+            </div>
+
+            <!-- Campaign Ad Slider 2 -->
+            <div class="banner-edit-box">
+              <div class="banner-edit-head"><h3>Campaign Ad Slide 2 (Big Banner)</h3></div>
+              <div class="form-grid-3">
+                <div class="field"><label for="cs1Eyebrow">Small Top Label</label><input type="text" id="cs1Eyebrow" placeholder="Forever Sparkling · New Arrivals" /></div>
+                <div class="field"><label for="cs1Title">Main Heading (use \n for new line)</label><input type="text" id="cs1Title" placeholder="SOLITAIRE & DIAMOND\nLUMINOUS VAULT" /></div>
+                <div class="field"><label for="cs1CtaCat">Button Opens Collection</label>
+                  <select id="cs1CtaCat">
+                    <option value="diamond">Diamonds</option><option value="bridal">Bridal Sets</option><option value="gold">Gold</option>
+                    <option value="earrings">Jhumkas</option><option value="bangles">Bangles</option><option value="silver">Silver</option>
+                    <option value="promo">Special Offers</option><option value="all">All Jewellery</option>
+                  </select>
+                </div>
+                <div class="field" style="grid-column:span 2"><label for="cs1Sub">Short Description</label><input type="text" id="cs1Sub" /></div>
+                <div class="field"><label for="cs1CtaText">Button Text</label><input type="text" id="cs1CtaText" placeholder="Explore Diamonds" /></div>
+                <div class="field">
+                  <label for="cs1File">Upload Banner Photo</label>
+                  <input type="file" id="cs1File" accept="image/*" />
+                  <span class="size-hint">Size: 1600 × 700 px (2.3:1) · Jewellery right side rakhein</span>
+                </div>
+                <div class="field"><label for="cs1Url">Or Image URL</label><input type="text" id="cs1Url" placeholder="assets/images/cat-halo-ring.jpg" /></div>
+                <div class="field"><label>Preview</label><img id="cs1Preview" class="banner-preview" src="assets/images/cat-halo-ring.jpg" alt="Slide 2 preview" /></div>
+              </div>
+            </div>
+
+            <!-- Campaign Ad Slider 3 -->
+            <div class="banner-edit-box">
+              <div class="banner-edit-head"><h3>Campaign Ad Slide 3 (Big Banner)</h3></div>
+              <div class="form-grid-3">
+                <div class="field"><label for="cs2Eyebrow">Small Top Label</label><input type="text" id="cs2Eyebrow" placeholder="Curated Showroom Privilege" /></div>
+                <div class="field"><label for="cs2Title">Main Heading (use \n for new line)</label><input type="text" id="cs2Title" placeholder="FESTIVE GOLD &\nNEW ARRIVALS 2026" /></div>
+                <div class="field"><label for="cs2CtaCat">Button Opens Collection</label>
+                  <select id="cs2CtaCat">
+                    <option value="gold">Gold</option><option value="bridal">Bridal Sets</option><option value="diamond">Diamonds</option>
+                    <option value="earrings">Jhumkas</option><option value="bangles">Bangles</option><option value="silver">Silver</option>
+                    <option value="promo">Special Offers</option><option value="all">All Jewellery</option>
+                  </select>
+                </div>
+                <div class="field" style="grid-column:span 2"><label for="cs2Sub">Short Description</label><input type="text" id="cs2Sub" /></div>
+                <div class="field"><label for="cs2CtaText">Button Text</label><input type="text" id="cs2CtaText" placeholder="View Gold Edit" /></div>
+                <div class="field">
+                  <label for="cs2File">Upload Banner Photo</label>
+                  <input type="file" id="cs2File" accept="image/*" />
+                  <span class="size-hint">Size: 1600 × 700 px (2.3:1) · Jewellery right side rakhein</span>
+                </div>
+                <div class="field"><label for="cs2Url">Or Image URL</label><input type="text" id="cs2Url" placeholder="assets/images/editorial-gold-drape.jpg" /></div>
+                <div class="field"><label>Preview</label><img id="cs2Preview" class="banner-preview" src="assets/images/editorial-gold-drape.jpg" alt="Slide 3 preview" /></div>
+              </div>
+            </div>
+
+            <!-- Split Card 1 -->
+            <div class="banner-edit-box">
+              <div class="banner-edit-head"><h3>Split Card 1 (Left Editorial Card)</h3></div>
+              <div class="form-grid-3">
+                <div class="field"><label for="sp1Eyebrow">Small Label</label><input type="text" id="sp1Eyebrow" placeholder="A Little More to Love" /></div>
+                <div class="field" style="grid-column:span 2"><label for="sp1Title">Card Title</label><input type="text" id="sp1Title" placeholder="Exclusive 22KT Collection" /></div>
+                <div class="field field--full"><label for="sp1Sub">Short Description</label><input type="text" id="sp1Sub" /></div>
+                <div class="field">
+                  <label for="sp1File">Upload Card Photo</label>
+                  <input type="file" id="sp1File" accept="image/*" />
+                  <span class="size-hint">Size: 1000 × 800 px (5:4) · Full photo dikhega</span>
+                </div>
+                <div class="field"><label for="sp1Url">Or Image URL</label><input type="text" id="sp1Url" placeholder="assets/images/cat-dark-bangles.jpg" /></div>
+                <div class="field"><label>Preview</label><img id="sp1Preview" class="banner-preview banner-preview--square" src="assets/images/cat-dark-bangles.jpg" alt="Split card 1 preview" /></div>
+              </div>
+            </div>
+
+            <!-- Wide Bespoke / Exchange Banner -->
+            <div class="banner-edit-box">
+              <div class="banner-edit-head"><h3>Wide Bespoke &amp; Exchange Banner (Bottom Strip)</h3></div>
+              <div class="form-grid-3">
+                <div class="field"><label for="bspEyebrow">Small Top Label</label><input type="text" id="bspEyebrow" placeholder="Personalized Craftsmanship & Exchange" /></div>
+                <div class="field" style="grid-column:span 2"><label for="bspTitle">Main Heading</label><input type="text" id="bspTitle" placeholder="CRAFTED JUST FOR YOUR STORY" /></div>
+                <div class="field field--full"><label for="bspSub">Short Description</label><input type="text" id="bspSub" /></div>
+                <div class="field">
+                  <label for="bspFile">Upload Wide Banner Photo</label>
+                  <input type="file" id="bspFile" accept="image/*" />
+                  <span class="size-hint">Size: 1600 × 520 px (3:1) · Ultra-wide landscape</span>
+                </div>
+                <div class="field"><label for="bspUrl">Or Image URL</label><input type="text" id="bspUrl" placeholder="assets/images/editorial-showroom.jpg" /></div>
+                <div class="field"><label>Preview</label><img id="bspPreview" class="banner-preview" src="assets/images/editorial-showroom.jpg" alt="Wide banner preview" /></div>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-gold" id="saveBannersBtn" style="padding:13px 26px">Save All Banners &amp; Offers Live</button>
+          </form>
         </div>
       </section>
 
@@ -347,7 +506,11 @@
               </select>
             </div>
             <div class="field"><label for="invAddedDate">Stock Added Date</label><input type="date" id="invAddedDate" /></div>
-            <div class="field"><label for="invPhotoUrl">Photo URL (optional)</label><input type="text" id="invPhotoUrl" placeholder="assets/images/real-products/..." /></div>
+            <div class="field">
+              <label for="invPhotoUrl">Photo URL (optional)</label>
+              <input type="text" id="invPhotoUrl" placeholder="assets/images/real-products/..." />
+              <span class="size-hint">Best size: 1000 × 1000 px (1:1 square)</span>
+            </div>
             <div class="field"><label for="invNote">Note / Counter Tray</label><input type="text" id="invNote" placeholder="e.g. Counter A, Tray 2" /></div>
             <div class="field field--end"><button type="submit" class="btn btn-gold">+ Add Stock Item</button></div>
           </form>
@@ -584,18 +747,14 @@
             <div class="field"><label for="setPhoneWa">WhatsApp Number (with 91)</label><input type="text" id="setPhoneWa" /></div>
             <div class="field"><label for="setVipFee">VIP Booking Fee (₹)</label><input type="number" id="setVipFee" min="0" step="1" /></div>
             <div class="field"><label for="setUpiId">UPI ID for VIP Payment</label><input type="text" id="setUpiId" placeholder="e.g. nirja@pingpay" /></div>
-            <div class="field"><label for="setQrFile">Replace UPI QR Image (optional)</label><input type="file" id="setQrFile" accept="image/*" /></div>
-            <div class="field field--full" style="padding:14px;border-radius:8px;border:1px solid var(--gold);background:#fdf9ee">
-              <strong style="color:var(--emerald);display:block;margin-bottom:8px">★ Ready-to-Ship / Old-Stock Promotion Banner (Below Hero)</strong>
-              <label style="display:inline-flex;align-items:center;gap:6px;margin-bottom:10px;text-transform:none;letter-spacing:0;font-size:.84rem">
-                <input type="checkbox" id="setPromoEnabled" checked /> Show Promotion Banner on Website
-              </label>
-              <div class="form-grid-3">
-                <div class="field"><label for="setPromoTag">Offer Badge Text</label><input type="text" id="setPromoTag" placeholder="Limited Pieces · Ready Today" /></div>
-                <div class="field" style="grid-column:span 2"><label for="setPromoTitle">Offer Headline</label><input type="text" id="setPromoTitle" placeholder="Festive Privilege on Selected Showroom Pieces" /></div>
-                <div class="field field--full"><label for="setPromoSub">Offer Subtitle / Details</label><input type="text" id="setPromoSub" placeholder="Special making-charge privilege & instant Motihari pickup..." /></div>
-              </div>
-              <small style="color:var(--muted);display:block;margin-top:6px">Tip: Use the <strong>★ Offer Tag</strong> button on any item in <strong>Photos &amp; HUID</strong> to feature slow-moving pieces here (never writes "old stock").</small>
+            <div class="field">
+              <label for="setQrFile">Replace UPI QR Image (optional)</label>
+              <input type="file" id="setQrFile" accept="image/*" />
+              <span class="size-hint">Best size: 600 × 600 px (1:1) · White border mat katein!</span>
+            </div>
+            <div class="field field--full" style="padding:12px 14px;border-radius:8px;border:1px solid var(--gold);background:#fdf9ee;font-size:.84rem">
+              <strong style="color:var(--emerald)">★ Homepage Banners &amp; Offer Card:</strong>
+              Edit all 3 big slider ads, Special Offer card, Split Card &amp; Exchange banner inside the <strong>Banners &amp; Offers</strong> tab.
             </div>
             <div class="field field--full" id="rzpStatusBox" style="padding:12px 14px;border-radius:8px;border:1px solid var(--line);background:var(--ivory);font-size:0.84rem">
               Checking Razorpay Auto-Verify status...
@@ -640,6 +799,37 @@
       <div id="qrSvgWrap" style="margin:8px auto;width:160px;height:160px;display:grid;place-items:center"></div>
       <div id="qrTagText" style="text-align:center;font-size:.82rem;line-height:1.45"></div>
       <button type="button" class="btn btn-gold btn-sm no-print" style="width:100%;margin-top:12px" onclick="window.print()">🖨 Print QR Tag</button>
+    </div>
+  </div>
+
+  <!-- Edit Catalogue Item Modal -->
+  <div id="editItemModal" class="qr-modal" hidden>
+    <div class="edit-modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+        <h2 style="font-family:var(--font-display);color:var(--emerald);font-size:1.7rem;margin:0">Edit Jewellery Item</h2>
+        <button type="button" id="closeEditModal" class="btn btn-outline btn-sm" style="color:var(--emerald);border-color:var(--line)">×</button>
+      </div>
+      <form id="editItemForm" class="form-grid-3">
+        <input type="hidden" id="editItemId" />
+        <div class="field" style="grid-column:span 2"><label for="editTitle">Design Title *</label><input type="text" id="editTitle" required /></div>
+        <div class="field"><label for="editBadge">Badge Text</label><input type="text" id="editBadge" placeholder="In-Store Photo" /></div>
+        <div class="field"><label for="editHuid">BIS HUID</label><input type="text" id="editHuid" maxlength="12" placeholder="AB12CD" /></div>
+        <div class="field"><label for="editWeightGrams">Weight (g)</label><input type="number" id="editWeightGrams" min="0" step="0.1" /></div>
+        <div class="field"><label for="editWeightLabel">Weight Label</label><input type="text" id="editWeightLabel" placeholder="14–16 g" /></div>
+        <div class="field"><label for="editMakingPct">Making (%)</label><input type="number" id="editMakingPct" min="0" max="35" step="0.5" /></div>
+        <div class="field"><label for="editStoneValue">Stone Add-on (₹)</label><input type="number" id="editStoneValue" min="0" step="100" /></div>
+        <div class="field"><label for="editFixedPrice">Fixed Price (₹)</label><input type="number" id="editFixedPrice" min="0" step="100" /></div>
+        <div class="field" style="grid-column:span 2"><label for="editPromoLabel">Custom Offer Label (when Offer ON)</label><input type="text" id="editPromoLabel" maxlength="32" placeholder="e.g. 0% Making / Last Piece" /></div>
+        <div class="field check-group" style="grid-column:1 / -1">
+          <label><input type="checkbox" id="editIsPromo" /> ★ Feature in Special Offers</label>
+          <label><input type="checkbox" id="editFeatured" /> Feature at Top</label>
+          <label><input type="checkbox" id="editInStock" /> In Stock</label>
+        </div>
+        <div class="field field--end" style="grid-column:1 / -1;display:flex;flex-direction:row;gap:10px;justify-content:flex-end">
+          <button type="button" class="btn btn-outline btn-sm" id="cancelEditBtn" style="color:var(--emerald);border-color:var(--line)">Cancel</button>
+          <button type="submit" class="btn btn-gold" id="saveEditItemBtn">Save Changes</button>
+        </div>
+      </form>
     </div>
   </div>
 
