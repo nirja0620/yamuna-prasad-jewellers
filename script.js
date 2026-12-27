@@ -332,14 +332,11 @@
   startCampAuto();
   document.querySelectorAll('[data-camp-cat]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      setCategory(btn.dataset.campCat);
-      $('collections')?.scrollIntoView({ behavior: 'smooth' });
+      location.href = `collection.html?cat=${encodeURIComponent(btn.dataset.campCat)}`;
     });
   });
   $('campPromoJumpBtn')?.addEventListener('click', () => {
-    const hasPromo = CATALOGUE.some((x) => x.isPromo);
-    setCategory(hasPromo ? 'promo' : 'all');
-    $('collections')?.scrollIntoView({ behavior: 'smooth' });
+    location.href = 'collection.html?cat=promo';
   });
   $('campExBtn')?.addEventListener('click', () => {
     document.querySelector('[data-calc-tab="exchange"]')?.click();
@@ -374,6 +371,7 @@
 
   function renderProducts() {
     const grid = $('productGrid');
+    if (!grid) return; // Home page stays clean; full grid renders on collection.html!
     const items = getFilteredItems();
     const isDirty = filters.cat !== 'all' || filters.occasion !== 'all' || filters.purity !== 'all' || filters.price !== 'all' || Boolean(filters.search);
     $('resultsCount').textContent = `Showing ${items.length} of ${CATALOGUE.length} designs`;
@@ -453,45 +451,45 @@
 
   document.querySelectorAll('#categoryPills .pill-btn').forEach((p) => p.addEventListener('click', () => setCategory(p.dataset.cat)));
   $('viewPromoItemsBtn')?.addEventListener('click', () => {
-    const hasPromo = CATALOGUE.some((x) => x.isPromo);
-    setCategory(hasPromo ? 'promo' : 'all');
-    $('collections')?.scrollIntoView({ behavior: 'smooth' });
+    location.href = 'collection.html?cat=promo';
   });
   document.querySelectorAll('[data-quick-cat], [data-nav-cat]').forEach((el) => {
-    el.addEventListener('click', () => {
+    el.addEventListener('click', (e) => {
       const cat = el.dataset.quickCat || el.dataset.navCat;
-      if (cat) setCategory(cat);
-      $('collections').scrollIntoView({ behavior: 'smooth' });
-      $('mobileDrawer').hidden = true;
+      if (cat) {
+        e.preventDefault();
+        location.href = `collection.html?cat=${encodeURIComponent(cat)}`;
+      }
     });
   });
   document.querySelectorAll('[data-jump-occ]').forEach((el) => {
     el.addEventListener('click', () => {
-      filters.occasion = el.dataset.jumpOcc;
-      $('filterOccasion').value = filters.occasion;
-      renderProducts();
-      $('collections').scrollIntoView({ behavior: 'smooth' });
+      location.href = `collection.html?occ=${encodeURIComponent(el.dataset.jumpOcc)}`;
     });
   });
 
-  $('filterOccasion').addEventListener('change', (e) => { filters.occasion = e.target.value; renderProducts(); });
-  $('filterPurity').addEventListener('change', (e) => { filters.purity = e.target.value; renderProducts(); });
-  $('filterPrice').addEventListener('change', (e) => { filters.price = e.target.value; renderProducts(); });
-  $('filterSort').addEventListener('change', (e) => { filters.sort = e.target.value; renderProducts(); });
-  $('headerSearch').addEventListener('input', (e) => {
+  $('filterOccasion')?.addEventListener('change', (e) => { filters.occasion = e.target.value; renderProducts(); });
+  $('filterPurity')?.addEventListener('change', (e) => { filters.purity = e.target.value; renderProducts(); });
+  $('filterPrice')?.addEventListener('change', (e) => { filters.price = e.target.value; renderProducts(); });
+  $('filterSort')?.addEventListener('change', (e) => { filters.sort = e.target.value; renderProducts(); });
+  $('headerSearch')?.addEventListener('input', (e) => {
     filters.search = e.target.value.trim().toLowerCase();
     renderProducts();
   });
-  $('headerSearch').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') $('collections').scrollIntoView({ behavior: 'smooth' });
+  $('headerSearch')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const q = e.target.value.trim();
+      location.href = q ? `collection.html?q=${encodeURIComponent(q)}` : 'collection.html?cat=all';
+    }
   });
-  $('resetFiltersBtn').addEventListener('click', () => {
+  $('resetFiltersBtn')?.addEventListener('click', () => {
     Object.assign(filters, { cat: 'all', occasion: 'all', purity: 'all', price: 'all', sort: 'featured', search: '' });
-    $('filterOccasion').value = 'all';
-    $('filterPurity').value = 'all';
-    $('filterPrice').value = 'all';
-    $('filterSort').value = 'featured';
-    $('headerSearch').value = '';
+    if ($('filterOccasion')) $('filterOccasion').value = 'all';
+    if ($('filterPurity')) $('filterPurity').value = 'all';
+    if ($('filterPrice')) $('filterPrice').value = 'all';
+    if ($('filterSort')) $('filterSort').value = 'featured';
+    if ($('headerSearch')) $('headerSearch').value = '';
     setCategory('all');
   });
 
@@ -575,7 +573,7 @@
     openBookingPopup(mode, noteText, tier);
   }
 
-  $('productGrid').addEventListener('click', (e) => {
+  $('productGrid')?.addEventListener('click', (e) => {
     const wish = e.target.closest('[data-wish]');
     if (wish) { e.stopPropagation(); toggleTray(wish.dataset.wish); return; }
     const vc = e.target.closest('[data-vc-item]');

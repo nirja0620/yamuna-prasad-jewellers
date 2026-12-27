@@ -411,66 +411,54 @@
     </section>
 
     <!-- ======================================================================
-         Signature Collection with BlueStone-style Facets & Live Pricing
+         Clean Department Showcase (Clicking any section opens collection.html!)
+         Keeps the Home Page super clean, fast & advertisement-first!
          ====================================================================== -->
     <section class="section section--ivory" id="collections">
       <div class="container">
         <div class="section-head">
           <div>
-            <span class="eyebrow" data-i18n="col_eyebrow">Live Counter Lookbook</span>
-            <h2 class="section-title" data-i18n-html="col_title">Designed to <em>Shine</em></h2>
-            <p class="section-lead" data-i18n="col_lead">Every approximate price below updates automatically whenever our showroom publishes a new live gold or silver rate. Reserve any piece directly into our booking system.</p>
+            <span class="eyebrow">Explore Our Showroom</span>
+            <h2 class="section-title">Shop by <em>Department</em></h2>
+            <p class="section-lead">Tap any collection below to open its full gallery with live auto-calculated prices, HUID details, filters &amp; booking.</p>
           </div>
-          <span style="font-size:0.78rem;color:var(--emerald);font-weight:600;background:var(--emerald-soft);padding:7px 14px;border-radius:999px" id="cloudSyncPill">● Live Cloud Catalog</span>
+          <span style="font-size:0.78rem;color:var(--emerald);font-weight:600;background:var(--emerald-soft);padding:7px 14px;border-radius:999px" id="cloudSyncPill">● Live Cloud Synced</span>
         </div>
 
-        <div class="filter-toolbar">
-          <div class="filter-pills" id="categoryPills">
-            <button type="button" class="pill-btn active" data-cat="all">All</button>
-            <button type="button" class="pill-btn pill-btn--promo" data-cat="promo">★ Special Offers</button>
-            <button type="button" class="pill-btn" data-cat="bridal">Bridal</button>
-            <button type="button" class="pill-btn" data-cat="gold">Gold</button>
-            <button type="button" class="pill-btn" data-cat="diamond">Diamonds</button>
-            <button type="button" class="pill-btn" data-cat="earrings">Jhumkas</button>
-            <button type="button" class="pill-btn" data-cat="bangles">Bangles</button>
-            <button type="button" class="pill-btn" data-cat="silver">Silver</button>
-          </div>
-
-          <div class="filter-selects">
-            <select id="filterOccasion" aria-label="Filter by occasion">
-              <option value="all">Occasion: All</option>
-              <option value="bridal">Bridal</option>
-              <option value="festive">Festive</option>
-              <option value="everyday">Everyday</option>
-              <option value="gifting">Gifting</option>
-            </select>
-            <select id="filterPurity" aria-label="Filter by purity">
-              <option value="all">Purity: All</option>
-              <option value="22k">22K Gold (916)</option>
-              <option value="18k">18K Diamond</option>
-              <option value="silver">925 Silver</option>
-            </select>
-            <select id="filterPrice" aria-label="Filter by price range">
-              <option value="all">Price: Any</option>
-              <option value="under50">Under ₹50,000</option>
-              <option value="50to150">₹50,000 – ₹1.5L</option>
-              <option value="above150">₹1.5L & Above</option>
-            </select>
-            <select id="filterSort" aria-label="Sort designs">
-              <option value="featured">Sort: Featured</option>
-              <option value="price-asc">Price: Low to High</option>
-              <option value="price-desc">Price: High to Low</option>
-              <option value="newest">Newest Added</option>
-            </select>
-          </div>
+        <div class="dept-portal-grid">
+          <a href="collection.html?cat=bridal" class="dept-card">
+            <img src="assets/images/shop-gallery-1.jpg" alt="Bridal Sets & Rani Haars" loading="lazy" decoding="async" />
+            <div class="dept-card__meta"><span>22K Wedding Edit</span><strong>Bridal Sets →</strong></div>
+          </a>
+          <a href="collection.html?cat=gold" class="dept-card">
+            <img src="assets/images/cat-gold-necklace.jpg" alt="22K Gold Jewellery" loading="lazy" decoding="async" />
+            <div class="dept-card__meta"><span>Hallmarked 916</span><strong>Gold Jewellery →</strong></div>
+          </a>
+          <a href="collection.html?cat=diamond" class="dept-card">
+            <img src="assets/images/cat-diamond-rings.jpg" alt="Certified Diamond Jewellery" loading="lazy" decoding="async" />
+            <div class="dept-card__meta"><span>18K Certified</span><strong>Diamonds →</strong></div>
+          </a>
+          <a href="collection.html?cat=earrings" class="dept-card">
+            <img src="assets/images/shop-gold-earring.jpg" alt="Gold Jhumkas & Earrings" loading="lazy" decoding="async" />
+            <div class="dept-card__meta"><span>Daily &amp; Bridal</span><strong>Jhumkas &amp; Earrings →</strong></div>
+          </a>
+          <a href="collection.html?cat=bangles" class="dept-card">
+            <img src="assets/images/cat-gold-bangles.jpg" alt="Gold Bangles & Kadas" loading="lazy" decoding="async" />
+            <div class="dept-card__meta"><span>Temple &amp; Modern</span><strong>Bangles &amp; Kadas →</strong></div>
+          </a>
+          <a href="collection.html?cat=silver" class="dept-card">
+            <img src="assets/images/cat-silver-collection.jpg" alt="Pure Silver Payals & Pooja Vault" loading="lazy" decoding="async" />
+            <div class="dept-card__meta"><span>925 &amp; Pure Silver</span><strong>Silver Vault →</strong></div>
+          </a>
+          <a href="collection.html?cat=promo" class="dept-card dept-card--promo">
+            <img src="assets/images/editorial-gold-drape.jpg" alt="Special Offers & Ready-to-Ship Pieces" loading="lazy" decoding="async" />
+            <div class="dept-card__meta"><span>Limited Privilege</span><strong>★ Special Offers →</strong></div>
+          </a>
+          <a href="collection.html?cat=all" class="dept-card dept-card--all">
+            <img src="assets/images/cat-bridal-kundan.jpg" alt="Browse All Jewellery" loading="lazy" decoding="async" />
+            <div class="dept-card__meta"><span>Full Lookbook</span><strong>View All Designs →</strong></div>
+          </a>
         </div>
-
-        <div class="results-meta">
-          <span id="resultsCount">Showing 12 designs</span>
-          <button type="button" id="resetFiltersBtn" style="color:var(--wine);font-weight:600;font-size:0.78rem;text-decoration:underline" hidden>Clear all filters</button>
-        </div>
-
-        <div class="product-grid" id="productGrid"></div>
       </div>
     </section>
 

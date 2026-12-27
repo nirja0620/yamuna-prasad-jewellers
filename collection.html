@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Collections | Yamuna Prasad Krishna Kumar Jewellers, Motihari</title>
+  <meta name="description" content="Explore bridal sets, 22K gold necklaces, jhumkas, bangles, certified diamonds, pure silver & special showroom offers at Yamuna Prasad Krishna Kumar Jewellers, Motihari." />
+  <meta name="theme-color" content="#0b2e26" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Noto+Sans+Devanagari:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Tier 0: Top Announcement & Live Rate -->
+  <div class="top-bar">
+    <div class="container top-bar__inner">
+      <p class="top-bar__msg" id="announcementBar"><strong>Yamuna Prasad Krishna Kumar Jewellers</strong> · Motihari · Open Daily 10 AM – 8 PM</p>
+      <div class="top-bar__right">
+        <button type="button" class="live-rate-pill" id="openRateModalBtn" aria-label="View today's gold and silver rates">
+          <span class="pulse-dot"></span>
+          <span>22K: <strong id="topRate22">₹7,195/g</strong></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header (Same Royal Brand Identity) -->
+  <header class="site-header">
+    <div class="container header-main">
+      <a href="index.html" class="brand" aria-label="Back to Home">
+        <span class="brand__crest">YP</span>
+        <span class="brand__text">
+          <span class="brand__name">Yamuna Prasad Krishna Kumar</span>
+          <span class="brand__sub">Jewellers · Rajendra Nagar, Motihari</span>
+        </span>
+      </a>
+
+      <div class="search-box" role="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="search" id="colSearch" placeholder="Search bridal haar, jhumka, ring, HUID..." aria-label="Search jewellery in collection" />
+      </div>
+
+      <div class="header-utils">
+        <a href="index.html" class="btn btn-outline btn-sm" style="color:var(--emerald);border-color:var(--line)">← Home</a>
+        <a href="index.html#book" class="btn btn-gold btn-sm mobile-top-book">Book</a>
+        <button type="button" class="util-btn" id="openTrayBtn" aria-label="Open saved shortlist tray">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          <span class="util-badge" id="trayCount" hidden>0</span>
+          <span class="lbl">Shortlist</span>
+        </button>
+      </div>
+    </div>
+
+    <nav class="subnav" aria-label="Jewellery categories">
+      <div class="container subnav__inner">
+        <div class="subnav__links">
+          <a href="collection.html?cat=all">All Jewellery</a>
+          <a href="collection.html?cat=promo" style="color:#f3dfb0">★ Special Offers</a>
+          <a href="collection.html?cat=bridal">Bridal Sets</a>
+          <a href="collection.html?cat=gold">Gold</a>
+          <a href="collection.html?cat=diamond">Diamonds</a>
+          <a href="collection.html?cat=earrings">Jhumkas</a>
+          <a href="collection.html?cat=bangles">Bangles</a>
+          <a href="collection.html?cat=silver">Silver</a>
+          <a href="index.html#calculator">Rate &amp; Exchange</a>
+        </div>
+        <a href="index.html#book" class="subnav__cta">Book Showroom Visit →</a>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Dynamic Category Header Banner -->
+    <section class="col-hero">
+      <div class="container col-hero__inner">
+        <div>
+          <a href="index.html" class="col-back">← Back to Showroom Home</a>
+          <h1 id="colTitle">All Jewellery Collection</h1>
+          <p id="colSub">Live approximate pricing calculated automatically from today's counter rate (incl. 3% GST).</p>
+        </div>
+        <span class="col-sync" id="cloudSyncPill">● Loading Live Rates...</span>
+      </div>
+    </section>
+
+    <!-- Full Filterable Collection Grid -->
+    <section class="section section--ivory" style="padding-top:34px">
+      <div class="container">
+        <div class="filter-toolbar">
+          <div class="filter-pills" id="categoryPills">
+            <a href="collection.html?cat=all" class="pill-btn" data-cat="all">All</a>
+            <a href="collection.html?cat=promo" class="pill-btn pill-btn--promo" data-cat="promo">★ Special Offers</a>
+            <a href="collection.html?cat=bridal" class="pill-btn" data-cat="bridal">Bridal</a>
+            <a href="collection.html?cat=gold" class="pill-btn" data-cat="gold">Gold</a>
+            <a href="collection.html?cat=diamond" class="pill-btn" data-cat="diamond">Diamonds</a>
+            <a href="collection.html?cat=earrings" class="pill-btn" data-cat="earrings">Jhumkas</a>
+            <a href="collection.html?cat=bangles" class="pill-btn" data-cat="bangles">Bangles</a>
+            <a href="collection.html?cat=silver" class="pill-btn" data-cat="silver">Silver</a>
+          </div>
+
+          <div class="filter-selects">
+            <select id="filterOccasion" aria-label="Filter by occasion">
+              <option value="all">Occasion: All</option>
+              <option value="bridal">Bridal</option>
+              <option value="festive">Festive</option>
+              <option value="everyday">Everyday</option>
+              <option value="gifting">Gifting</option>
+            </select>
+            <select id="filterPurity" aria-label="Filter by purity">
+              <option value="all">Purity: All</option>
+              <option value="22k">22K Gold (916)</option>
+              <option value="18k">18K Diamond</option>
+              <option value="silver">925 Silver</option>
+            </select>
+            <select id="filterPrice" aria-label="Filter by price range">
+              <option value="all">Price: Any</option>
+              <option value="under50">Under ₹50,000</option>
+              <option value="50to150">₹50,000 – ₹1.5L</option>
+              <option value="above150">₹1.5L &amp; Above</option>
+            </select>
+            <select id="filterSort" aria-label="Sort designs">
+              <option value="featured">Sort: Featured</option>
+              <option value="price-asc">Price: Low to High</option>
+              <option value="price-desc">Price: High to Low</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="results-meta">
+          <span id="resultsCount">Loading designs...</span>
+          <button type="button" id="resetFiltersBtn" style="color:var(--wine);font-weight:600;font-size:0.78rem;text-decoration:underline" hidden>Clear all filters</button>
+        </div>
+
+        <div class="product-grid" id="productGrid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-bottom" style="padding-top:0;border-top:0">
+        <span>© 2026 Yamuna Prasad Krishna Kumar Jewellers, Motihari · <a href="index.html" style="color:var(--gold-light)">Back to Home</a></span>
+        <span>Website by <strong style="color:var(--gold-light)">Niraj Sah</strong> · <a href="mailto:nirja0620@gmail.com" style="color:var(--gold-light)">nirja0620@gmail.com</a></span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Live Gold Rate Card Modal -->
+  <div class="modal-backdrop" id="rateModal" hidden>
+    <div class="modal-card modal-card--sm">
+      <button type="button" class="modal-close" data-close="rateModal">×</button>
+      <span class="eyebrow">Live Showroom Board</span>
+      <h3 class="section-title" style="font-size:2rem">Today's <em>Gold &amp; Silver</em> Rates</h3>
+      <p style="font-size:0.82rem;color:var(--ink-muted);margin-top:4px" id="rateModalUpdated">Synced live from our showroom</p>
+      <div class="rate-modal-grid" id="rateModalGrid"></div>
+      <a href="index.html#calculator" class="btn btn-emerald" style="width:100%">Open Budget &amp; Exchange Calculator</a>
+    </div>
+  </div>
+
+  <!-- Quick-View Product Modal -->
+  <div class="modal-backdrop" id="productModal" hidden>
+    <div class="modal-card">
+      <button type="button" class="modal-close" data-close="productModal">×</button>
+      <div class="modal-split">
+        <img id="pmImg" src="" alt="" />
+        <div class="modal-body">
+          <span class="eyebrow" id="pmCat"></span>
+          <h3 id="pmTitle" style="font-family:var(--font-display);font-size:2rem;line-height:1.1"></h3>
+          <div style="font-size:1.45rem;font-weight:700;color:var(--emerald)" id="pmPrice"></div>
+          <p style="font-size:0.88rem;color:var(--ink-muted)" id="pmDesc"></p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:0.82rem">
+            <div><span style="color:var(--ink-soft);display:block;font-size:.66rem;text-transform:uppercase">Purity</span><strong id="pmPurity"></strong></div>
+            <div><span style="color:var(--ink-soft);display:block;font-size:.66rem;text-transform:uppercase">Weight</span><strong id="pmWeight"></strong></div>
+            <div><span style="color:var(--ink-soft);display:block;font-size:.66rem;text-transform:uppercase">Making %</span><strong id="pmMaking"></strong></div>
+            <div><span style="color:var(--ink-soft);display:block;font-size:.66rem;text-transform:uppercase">HUID / Hallmark</span><strong id="pmHuid"></strong></div>
+            <div style="grid-column:1 / -1"><span style="color:var(--ink-soft);display:block;font-size:.66rem;text-transform:uppercase">Availability</span><strong id="pmStock"></strong></div>
+          </div>
+          <a id="pmBookLink" href="index.html#book" class="btn btn-gold">Reserve / Book Viewing</a>
+          <button type="button" class="btn btn-outline" id="pmSaveBtn">Add to Shortlist</button>
+          <a id="pmWaLink" href="https://wa.me/919939212560" target="_blank" rel="noopener" class="btn btn-wa btn-sm">Ask on WhatsApp</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shortlist Drawer -->
+  <div class="drawer-bg" id="trayDrawer" hidden>
+    <div class="drawer">
+      <div class="drawer__head">
+        <h3>My Shortlist</h3>
+        <button type="button" id="closeTrayBtn" style="font-size:1.6rem;color:var(--emerald)">×</button>
+      </div>
+      <div class="drawer__body" id="trayItems"></div>
+      <div class="drawer__foot">
+        <a href="index.html#book" class="btn btn-gold" style="width:100%">Book Visit with Shortlist</a>
+        <button type="button" class="btn btn-wa btn-sm" id="trayWaBtn" style="width:100%">Share Shortlist on WhatsApp</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Sticky Bottom Bar -->
+  <nav class="mobile-bottom-bar" aria-label="Mobile quick actions">
+    <a href="index.html" class="mbb-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+      <span>Home</span>
+    </a>
+    <a href="index.html#book" class="mbb-item mbb-item--gold">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <span>Book</span>
+    </a>
+    <a href="https://wa.me/919939212560?text=Namaste%20Yamuna%20Prasad%20Krishna%20Kumar%20Jewellers!" target="_blank" rel="noopener" class="mbb-item mbb-item--wa">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.5 0 .16 5.34.16 11.9c0 2.1.55 4.14 1.6 5.95L.06 24l6.32-1.66a11.85 11.85 0 0 0 5.68 1.45h.01c6.55 0 11.9-5.34 11.9-11.9 0-3.18-1.24-6.17-3.45-8.41z"/></svg>
+      <span>WhatsApp</span>
+    </a>
+    <a href="tel:+919939212560" class="mbb-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+      <span>Call</span>
+    </a>
+  </nav>
+
+  <script src="collection.js"></script>
+</body>
+</html>
