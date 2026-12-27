@@ -134,12 +134,109 @@
     return `${basePref}-${yr}-${String(count).padStart(3, '0')}`;
   }
 
+  const JEWELLERY_PRESETS = [
+    // Earrings
+    { name: 'Jhumka', purityKey: '22k', hsn: '7113' },
+    { name: 'Bridal Jhumka', purityKey: '22k', hsn: '7113' },
+    { name: 'Chandbali', purityKey: '22k', hsn: '7113' },
+    { name: 'Gold Bali / Hoop Earrings', purityKey: '22k', hsn: '7113' },
+    { name: 'Gold Tops / Studs', purityKey: '22k', hsn: '7113' },
+    { name: 'Sui Dhaga Earrings', purityKey: '22k', hsn: '7113' },
+    { name: 'Kanbali', purityKey: '22k', hsn: '7113' },
+    { name: 'Kaanpasha / Ear Chain', purityKey: '22k', hsn: '7113' },
+    { name: 'Drop Earrings', purityKey: '22k', hsn: '7113' },
+    // Necklaces & Bridal
+    { name: 'Bridal Rani Haar', purityKey: '22k', hsn: '7113' },
+    { name: 'Long Haar / Sita Haar', purityKey: '22k', hsn: '7113' },
+    { name: 'Choker Set', purityKey: '22k', hsn: '7113' },
+    { name: 'Short Gold Necklace', purityKey: '22k', hsn: '7113' },
+    { name: 'Kanthi Haar', purityKey: '22k', hsn: '7113' },
+    { name: 'Hasli / Hansuli', purityKey: '22k', hsn: '7113' },
+    { name: 'Mangalsutra', purityKey: '22k', hsn: '7113' },
+    { name: 'Short Mangalsutra', purityKey: '22k', hsn: '7113' },
+    { name: 'Gold Chain', purityKey: '22k', hsn: '7113' },
+    { name: 'Men Gold Chain', purityKey: '22k', hsn: '7113' },
+    { name: 'Pendant Set', purityKey: '22k', hsn: '7113' },
+    { name: 'Gold Locket / Pendant', purityKey: '22k', hsn: '7113' },
+    { name: 'Kundan Bridal Set', purityKey: '22k', hsn: '7113' },
+    { name: 'Polki Necklace Set', purityKey: '22k', hsn: '7113' },
+    // Bangles, Rings & Hands
+    { name: 'Gold Bangles (Chudi Pair)', purityKey: '22k', hsn: '7113' },
+    { name: 'Gold Kada', purityKey: '22k', hsn: '7113' },
+    { name: 'Bridal Choora / Kangan', purityKey: '22k', hsn: '7113' },
+    { name: 'Gold Pola / Shakha', purityKey: '22k', hsn: '7113' },
+    { name: 'Gold Bracelet', purityKey: '22k', hsn: '7113' },
+    { name: 'Ladies Bracelet', purityKey: '22k', hsn: '7113' },
+    { name: 'Men Bracelet', purityKey: '22k', hsn: '7113' },
+    { name: 'Haathphool / Panja', purityKey: '22k', hsn: '7113' },
+    { name: 'Bajuband (Armlet)', purityKey: '22k', hsn: '7113' },
+    { name: 'Ladies Gold Ring (Anguthi)', purityKey: '22k', hsn: '7113' },
+    { name: 'Men Gold Ring', purityKey: '22k', hsn: '7113' },
+    { name: 'Couple Ring Pair', purityKey: '18k', hsn: '7113' },
+    // Bridal Head & Nose
+    { name: 'Maang Tikka', purityKey: '22k', hsn: '7113' },
+    { name: 'Matha Patti', purityKey: '22k', hsn: '7113' },
+    { name: 'Borla', purityKey: '22k', hsn: '7113' },
+    { name: 'Bridal Nath (Nose Ring)', purityKey: '22k', hsn: '7113' },
+    { name: 'Nose Pin / Loung', purityKey: '22k', hsn: '7113' },
+    { name: 'Kamarbandh (Waistband)', purityKey: '22k', hsn: '7113' },
+    // Diamond Jewellery
+    { name: 'Diamond Ring', purityKey: '18k', hsn: '7113' },
+    { name: 'Diamond Solitaire Ring', purityKey: '18k', hsn: '7113' },
+    { name: 'Diamond Earrings', purityKey: '18k', hsn: '7113' },
+    { name: 'Diamond Necklace Set', purityKey: '18k', hsn: '7113' },
+    { name: 'Diamond Pendant Set', purityKey: '18k', hsn: '7113' },
+    { name: 'Diamond Nose Pin', purityKey: '18k', hsn: '7113' },
+    { name: 'Diamond Bracelet', purityKey: '18k', hsn: '7113' },
+    { name: 'Diamond Mangalsutra', purityKey: '18k', hsn: '7113' },
+    // Coins & Bullion
+    { name: 'Gold Coin (24K)', purityKey: '24k', hsn: '7118' },
+    { name: 'Gold Ginni (22K)', purityKey: '22k', hsn: '7118' },
+    { name: 'Gold Bar / Bullion', purityKey: '24k', hsn: '7118' },
+    // Silver Items
+    { name: 'Silver Payal (Anklet)', purityKey: 'silver925', hsn: '7114' },
+    { name: 'Bridal Silver Payal', purityKey: 'silver925', hsn: '7114' },
+    { name: 'Silver Bichhiya (Toe Ring)', purityKey: 'silver925', hsn: '7114' },
+    { name: 'Silver Chain', purityKey: 'silver925', hsn: '7114' },
+    { name: 'Silver Bracelet / Kada', purityKey: 'silver925', hsn: '7114' },
+    { name: 'Silver Ring', purityKey: 'silver925', hsn: '7114' },
+    { name: 'Silver Coin', purityKey: 'silver999', hsn: '7118' },
+    { name: 'Silver Diya (Pooja)', purityKey: 'silver925', hsn: '7114' },
+    { name: 'Silver Glass', purityKey: 'silver925', hsn: '7114' },
+    { name: 'Silver Bowl (Katori)', purityKey: 'silver925', hsn: '7114' },
+    { name: 'Silver Plate (Thali)', purityKey: 'silver925', hsn: '7114' },
+    { name: 'Silver Spoon (Chammach)', purityKey: 'silver925', hsn: '7114' },
+    { name: 'Silver Idol (Ganesh / Laxmi)', purityKey: 'silver925', hsn: '7114' },
+    { name: 'Silver Sindoor Dani', purityKey: 'silver925', hsn: '7114' },
+    { name: 'Silver Baby Nazariya / Bangles', purityKey: 'silver925', hsn: '7114' }
+  ];
+
+  const ITEM_FIELD_ORDER = ['desc', 'purityKey', 'hsn', 'huid', 'grossWt', 'lessWt', 'rate', 'makingType', 'makingVal', 'stone', 'huidFee', 'disc'];
+
+  function findPreset(name) {
+    const q = String(name || '').trim().toLowerCase();
+    return q ? JEWELLERY_PRESETS.find((p) => p.name.toLowerCase() === q) : null;
+  }
+
+  function populatePresetLists() {
+    const dl = $('jewelleryItemPresets');
+    if (dl && !dl.children.length) {
+      dl.innerHTML = JEWELLERY_PRESETS.map((p) => `<option value="${esc(p.name)}"></option>`).join('');
+    }
+    const sel = $('quickPresetAdd');
+    if (sel && sel.options.length <= 1) {
+      sel.innerHTML = `<option value="">+ Quick Add Jewellery Item...</option>` +
+        JEWELLERY_PRESETS.map((p) => `<option value="${esc(p.name)}">${esc(p.name)} (${p.purityKey.toUpperCase()})</option>`).join('');
+    }
+  }
+
   function initDefaults() {
     if ($('invAddedDate')) $('invAddedDate').value = todayStr();
     if ($('scDate')) $('scDate').value = todayStr();
     if ($('billDate')) $('billDate').value = todayStr();
     if ($('zcDate')) $('zcDate').value = todayStr();
-    if (billRows.length === 0) addBillRow();
+    populatePresetLists();
+    if (billRows.length === 0) addBillRow(null, false);
   }
 
   /* -------------------------------------------------------------------------
@@ -530,6 +627,24 @@
         else modes.cash += amt;
       }
     });
+    // Quick Staff Selector Pills (View ALL or click any specific staff!)
+    if ($('ownStaffQuickPills')) {
+      const curSf = $('ownBillStaffFilter')?.value || '';
+      const allInvs = Array.isArray(ctx().state.invoices) ? ctx().state.invoices : [];
+      const staffTotals = {};
+      allInvs.forEach((b) => {
+        const k = b.billed_by_staff_id || b.created_by || 'UNKNOWN';
+        if (!staffTotals[k]) staffTotals[k] = { cnt: 0, sum: 0 };
+        staffTotals[k].cnt += 1;
+        staffTotals[k].sum += Number(b.grand_total || 0);
+      });
+      const keys = Object.keys(staffTotals).sort((a, b) => staffTotals[b].sum - staffTotals[a].sum);
+      $('ownStaffQuickPills').innerHTML =
+        `<strong style="font-size:.76rem;color:var(--emerald);margin-right:4px">👤 Inspect Staff:</strong>` +
+        `<button type="button" class="b-pill ${!curSf ? 'active' : ''}" data-own-quick-staff="">All Staff (${allInvs.length})</button>` +
+        keys.map((k) => `<button type="button" class="b-pill ${curSf === k ? 'active' : ''}" data-own-quick-staff="${esc(k)}">${esc(k)} · ${staffTotals[k].cnt} bill${staffTotals[k].cnt === 1 ? '' : 's'} · ${inr(staffTotals[k].sum)}</button>`).join('');
+    }
+
     if ($('ownBillPayBreakup')) {
       $('ownBillPayBreakup').innerHTML = [
         `Cash: <strong>${inr(modes.cash)}</strong>`,
@@ -678,9 +793,12 @@
   /* -------------------------------------------------------------------------
      4. Pro Commercial Jewellery GST Billing Engine (Multi-item, Stock, Exchange, Split Pay)
      ------------------------------------------------------------------------- */
+  let ratesSyncedOnce = false;
   function syncGstForm() {
     const s = ctx().state.settings || {};
+    const r = ctx().state.rates || {};
     const admin = ctx().state.admin || {};
+    populatePresetLists();
     if ($('gstGstin')) $('gstGstin').value = s.gstin || '';
     if ($('gstStateCode')) $('gstStateCode').value = s.shopStateCode || '10';
     if ($('gstPrefix')) $('gstPrefix').value = s.invoicePrefix || 'YPKK';
@@ -695,6 +813,13 @@
     if ($('billNo') && !$('billNo').value) {
       $('billNo').value = nextInvoiceNumber($('billType')?.value || 'tax_invoice');
     }
+    // Fix row 1 rate/making mismatch when live DB rates finish loading after initial render
+    if (!ratesSyncedOnce && r.gold22 && billRows.length === 1 && !billRows[0]._touched) {
+      billRows[0].rate = rateForPurity(billRows[0].purityKey || '22k');
+      billRows[0].makingVal = Number(r.defaultMaking ?? billRows[0].makingVal);
+      billRows[0].huidFee = Number(s.huidChargeDefault ?? 45);
+      ratesSyncedOnce = true;
+    }
     // Populate live in-stock picker
     const pick = $('billStockPick');
     if (pick) {
@@ -704,29 +829,36 @@
     }
   }
 
-  function addBillRow(prefill = null) {
+  function addBillRow(prefill = null, focusNew = true) {
     const s = ctx().state.settings || {};
     const r = ctx().state.rates || {};
     const pKey = prefill?.purityKey || '22k';
     const defHuidFee = Number(s.huidChargeDefault ?? 45);
     billRows.push({
+      _touched: Boolean(prefill),
       stockId: prefill?.stockId || '',
       stockCode: prefill?.stockCode || '',
-      desc: prefill?.desc || '22K Gold Jewellery',
+      desc: prefill?.desc || '',
       hsn: prefill?.hsn || (pKey.includes('silver') ? '7114' : '7113'),
       purityKey: pKey,
       purity: prefill?.purity || (PURITY_OPTS.find((p) => p.key === pKey)?.label || '22K (916)'),
       huid: prefill?.huid || '',
-      grossWt: prefill ? Number(prefill.grossWt) : 10,
+      grossWt: prefill ? Number(prefill.grossWt) : 0,
       lessWt: prefill ? Number(prefill.lessWt) : 0,
       rate: prefill?.rate || rateForPurity(pKey),
       makingType: prefill?.makingType || 'pct', // 'pct' | 'pg' | 'flat'
       makingVal: prefill?.makingVal ?? (Number(r.defaultMaking) || 10),
       stone: prefill?.stone || 0,
-      huidFee: prefill?.huidFee ?? (prefill?.huid ? defHuidFee : defHuidFee),
+      huidFee: prefill?.huidFee ?? defHuidFee,
       disc: prefill?.disc || 0
     });
-    renderBill();
+    renderBillRows();
+    updateBillComputedUI();
+    if (focusNew) {
+      const idx = billRows.length - 1;
+      const target = document.querySelector(`[data-br="${idx}"][data-k="${prefill ? 'grossWt' : 'desc'}"]`);
+      target?.focus();
+    }
   }
 
   function addExRow() {
@@ -737,7 +869,8 @@
       stoneDed: 0,
       meltPct: 5
     });
-    renderBill();
+    renderExRows();
+    updateBillComputedUI();
   }
 
   function computeBill() {
@@ -817,49 +950,123 @@
     };
   }
 
-  function renderBill() {
-    const calc = computeBill();
-    const tbody = $('billItemsBody');
-    if (tbody) {
-      tbody.innerHTML = calc.lines.map((row, idx) => `
-        <tr>
-          <td>
-            <input type="text" data-br="${idx}" data-k="desc" value="${esc(row.desc)}" style="min-width:155px;padding:5px" />
-            ${row.stockCode ? `<div style="font-size:.66rem;color:var(--emerald);font-weight:700">📦 ${esc(row.stockCode)}</div>` : ''}
-          </td>
-          <td>
-            <select data-br="${idx}" data-k="hsn" style="width:68px;padding:5px">
-              ${['7113', '7114', '7118', '7102'].map((h) => `<option value="${h}" ${row.hsn === h ? 'selected' : ''}>${h}</option>`).join('')}
-            </select>
-          </td>
-          <td>
-            <select data-br="${idx}" data-k="purityKey" style="width:86px;padding:5px">
+  // Rebuild item cards ONLY on add/delete/stock-pick/load/reset — NEVER during typing!
+  function renderBillRows() {
+    const wrap = $('billItemsBody');
+    if (!wrap) return;
+    wrap.innerHTML = billRows.map((row, idx) => `
+      <div class="bill-item-card" data-row-card="${idx}">
+        <div class="bic-head">
+          <span class="bic-num">Item #${idx + 1}${row.stockCode ? ` · 📦 ${esc(row.stockCode)}` : ''}</span>
+          <div style="display:flex;align-items:center;gap:10px">
+            <span class="bic-total" id="bicTotal_${idx}">₹0</span>
+            ${billRows.length > 1 ? `<button type="button" class="btn btn-danger btn-sm" data-br-del="${idx}" title="Remove item">Remove ×</button>` : ''}
+          </div>
+        </div>
+        <div class="bic-grid">
+          <div class="bic-f bic-f--wide">
+            <label for="br_${idx}_desc">Item Name (type or pick)</label>
+            <input id="br_${idx}_desc" type="text" list="jewelleryItemPresets" data-br="${idx}" data-k="desc" value="${esc(row.desc)}" placeholder="e.g. Jhumka, Rani Haar, Payal..." autocomplete="off" />
+          </div>
+          <div class="bic-f">
+            <label for="br_${idx}_purity">Purity</label>
+            <select id="br_${idx}_purity" data-br="${idx}" data-k="purityKey">
               ${PURITY_OPTS.map((p) => `<option value="${p.key}" ${row.purityKey === p.key ? 'selected' : ''}>${p.label}</option>`).join('')}
             </select>
-          </td>
-          <td><input type="text" data-br="${idx}" data-k="huid" value="${esc(row.huid)}" maxlength="12" style="width:74px;padding:5px;text-transform:uppercase" placeholder="HUID" /></td>
-          <td><input type="number" step="0.01" min="0" data-br="${idx}" data-k="grossWt" value="${row.grossWt}" style="width:64px;padding:5px" /></td>
-          <td><input type="number" step="0.01" min="0" data-br="${idx}" data-k="lessWt" value="${row.lessWt}" style="width:58px;padding:5px" /></td>
-          <td><strong>${row.netWt.toFixed(2)}</strong></td>
-          <td><input type="number" min="0" data-br="${idx}" data-k="rate" value="${row.rate}" style="width:72px;padding:5px" /></td>
-          <td>
-            <div style="display:flex;gap:3px">
-              <select data-br="${idx}" data-k="makingType" style="width:50px;padding:4px">
+          </div>
+          <div class="bic-f">
+            <label for="br_${idx}_hsn">HSN</label>
+            <select id="br_${idx}_hsn" data-br="${idx}" data-k="hsn">
+              ${['7113', '7114', '7118', '7102'].map((h) => `<option value="${h}" ${row.hsn === h ? 'selected' : ''}>${h}</option>`).join('')}
+            </select>
+          </div>
+          <div class="bic-f">
+            <label for="br_${idx}_huid">HUID (6-char)</label>
+            <input id="br_${idx}_huid" type="text" data-br="${idx}" data-k="huid" value="${esc(row.huid)}" maxlength="12" placeholder="Optional" style="text-transform:uppercase" />
+          </div>
+          <div class="bic-f">
+            <label for="br_${idx}_grossWt">Gross Wt (g)</label>
+            <input id="br_${idx}_grossWt" type="number" step="0.01" min="0" data-br="${idx}" data-k="grossWt" value="${row.grossWt || ''}" placeholder="0.00" />
+          </div>
+
+          <div class="bic-f">
+            <label for="br_${idx}_lessWt">Less / Stone (g)</label>
+            <input id="br_${idx}_lessWt" type="number" step="0.01" min="0" data-br="${idx}" data-k="lessWt" value="${row.lessWt || ''}" placeholder="0.00" />
+          </div>
+          <div class="bic-f">
+            <label>Net Wt (g)</label>
+            <div class="bic-net-pill" id="bicNet_${idx}">0.00 g</div>
+          </div>
+          <div class="bic-f">
+            <label for="br_${idx}_rate">Rate (₹/g)</label>
+            <input id="br_${idx}_rate" type="number" min="0" data-br="${idx}" data-k="rate" value="${row.rate}" />
+          </div>
+          <div class="bic-f">
+            <label for="br_${idx}_makingVal">Making Charge</label>
+            <div class="bic-making-wrap">
+              <select aria-label="Making type" data-br="${idx}" data-k="makingType">
                 <option value="pct" ${row.makingType === 'pct' ? 'selected' : ''}>%</option>
                 <option value="pg" ${row.makingType === 'pg' ? 'selected' : ''}>₹/g</option>
                 <option value="flat" ${row.makingType === 'flat' ? 'selected' : ''}>₹</option>
               </select>
-              <input type="number" step="0.5" min="0" data-br="${idx}" data-k="makingVal" value="${row.makingVal}" style="width:56px;padding:4px" />
+              <input id="br_${idx}_makingVal" type="number" step="0.5" min="0" data-br="${idx}" data-k="makingVal" value="${row.makingVal}" />
             </div>
-          </td>
-          <td><input type="number" min="0" data-br="${idx}" data-k="stone" value="${row.stone}" style="width:66px;padding:5px" /></td>
-          <td><input type="number" min="0" data-br="${idx}" data-k="huidFee" value="${row.huidFee}" style="width:56px;padding:5px" /></td>
-          <td><input type="number" min="0" data-br="${idx}" data-k="disc" value="${row.disc}" style="width:60px;padding:5px" /></td>
-          <td><strong>${inr(row.taxable)}</strong></td>
-          <td>${billRows.length > 1 ? `<button type="button" class="btn btn-danger btn-sm" data-br-del="${idx}">×</button>` : ''}</td>
-        </tr>
-      `).join('');
-    }
+          </div>
+          <div class="bic-f">
+            <label for="br_${idx}_stone">Stone / Diamond (₹)</label>
+            <input id="br_${idx}_stone" type="number" min="0" data-br="${idx}" data-k="stone" value="${row.stone || ''}" placeholder="0" />
+          </div>
+          <div class="bic-f">
+            <label for="br_${idx}_huidFee">HUID Fee / Disc (₹)</label>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">
+              <input id="br_${idx}_huidFee" type="number" min="0" data-br="${idx}" data-k="huidFee" value="${row.huidFee}" title="Hallmark / HUID fee" />
+              <input id="br_${idx}_disc" type="number" min="0" data-br="${idx}" data-k="disc" value="${row.disc || ''}" placeholder="Disc" title="Item discount ₹" />
+            </div>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function renderExRows() {
+    const wrap = $('billExWrap');
+    if (!wrap) return;
+    wrap.innerHTML = exRows.length === 0
+      ? '<small style="color:var(--muted)">No old gold/silver exchange added. Click “+ Add Old Exchange Item” if customer is exchanging old jewellery.</small>'
+      : exRows.map((ex, idx) => `
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;font-size:.8rem">
+            <input type="text" data-ex="${idx}" data-k="desc" value="${esc(ex.desc)}" placeholder="Old item" style="width:130px;padding:5px;border:1px solid var(--line);border-radius:5px" />
+            <select data-ex="${idx}" data-k="purityKey" style="padding:5px;border:1px solid var(--line);border-radius:5px">
+              ${PURITY_OPTS.map((p) => `<option value="${p.key}" ${ex.purityKey === p.key ? 'selected' : ''}>${p.label}</option>`).join('')}
+            </select>
+            <label>G:<input type="number" step="0.01" min="0" data-ex="${idx}" data-k="grossWt" value="${ex.grossWt}" style="width:62px;padding:4px;margin-left:2px" /></label>
+            <label>Ded:<input type="number" step="0.01" min="0" data-ex="${idx}" data-k="stoneDed" value="${ex.stoneDed}" style="width:54px;padding:4px;margin-left:2px" /></label>
+            <label>Melt%:<input type="number" step="0.5" min="0" max="40" data-ex="${idx}" data-k="meltPct" value="${ex.meltPct}" style="width:50px;padding:4px;margin-left:2px" /></label>
+            <span class="stat-chip" id="exChip_${idx}">Net: 0g = ₹0</span>
+            <button type="button" class="btn btn-danger btn-sm" data-ex-del="${idx}">×</button>
+          </div>
+        `).join('');
+  }
+
+  function renderBill() {
+    renderBillRows();
+    renderExRows();
+    updateBillComputedUI();
+  }
+
+  // Updates ONLY computed readouts & print preview — NEVER destroys focused inputs!
+  function updateBillComputedUI() {
+    const calc = computeBill();
+    calc.lines.forEach((row, idx) => {
+      const nt = $(`bicNet_${idx}`);
+      if (nt) nt.textContent = `${row.netWt.toFixed(2)} g`;
+      const tt = $(`bicTotal_${idx}`);
+      if (tt) tt.textContent = inr(row.taxable);
+    });
+    calc.exComputed.forEach((c, idx) => {
+      const chip = $(`exChip_${idx}`);
+      if (chip) chip.innerHTML = `Net: ${c.netWt.toFixed(2)}g × ${inr(c.rate)} = <strong>${inr(c.value)}</strong>`;
+    });
 
     if ($('billItemsSummary')) {
       $('billItemsSummary').innerHTML = [
@@ -872,28 +1079,6 @@
         `HUID Fee: <strong>${inr(calc.huidFeeSum)}</strong>`,
         calc.rowDiscSum + calc.overallDisc > 0 ? `Disc: <strong>− ${inr(calc.rowDiscSum + calc.overallDisc)}</strong>` : ''
       ].filter(Boolean).map((t) => `<span class="stat-chip">${t}</span>`).join('');
-    }
-
-    // Exchange rows UI
-    if ($('billExWrap')) {
-      $('billExWrap').innerHTML = exRows.length === 0
-        ? '<small style="color:var(--muted)">No old gold/silver exchange added. Click “+ Add Old Exchange Item” if customer is exchanging old jewellery.</small>'
-        : exRows.map((ex, idx) => {
-          const c = calc.exComputed[idx];
-          return `
-            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;font-size:.8rem">
-              <input type="text" data-ex="${idx}" data-k="desc" value="${esc(ex.desc)}" placeholder="Old item" style="width:130px;padding:5px;border:1px solid var(--line);border-radius:5px" />
-              <select data-ex="${idx}" data-k="purityKey" style="padding:5px;border:1px solid var(--line);border-radius:5px">
-                ${PURITY_OPTS.map((p) => `<option value="${p.key}" ${ex.purityKey === p.key ? 'selected' : ''}>${p.label}</option>`).join('')}
-              </select>
-              <label>G:<input type="number" step="0.01" min="0" data-ex="${idx}" data-k="grossWt" value="${ex.grossWt}" style="width:62px;padding:4px;margin-left:2px" /></label>
-              <label>Ded:<input type="number" step="0.01" min="0" data-ex="${idx}" data-k="stoneDed" value="${ex.stoneDed}" style="width:54px;padding:4px;margin-left:2px" /></label>
-              <label>Melt%:<input type="number" step="0.5" min="0" max="40" data-ex="${idx}" data-k="meltPct" value="${ex.meltPct}" style="width:50px;padding:4px;margin-left:2px" /></label>
-              <span class="stat-chip">Net: ${c.netWt.toFixed(2)}g × ${inr(c.rate)} = <strong>${inr(c.value)}</strong></span>
-              <button type="button" class="btn btn-danger btn-sm" data-ex-del="${idx}">×</button>
-            </div>
-          `;
-        }).join('');
     }
 
     if ($('billPayStatusLine')) {
@@ -1392,28 +1577,97 @@
     });
     $('addExRowBtn')?.addEventListener('click', addExRow);
 
+    $('quickPresetAdd')?.addEventListener('change', (e) => {
+      const val = e.target.value;
+      if (!val) return;
+      const p = findPreset(val);
+      e.target.value = '';
+      if (!p) return;
+      addBillRow({
+        desc: p.name,
+        purityKey: p.purityKey,
+        hsn: p.hsn,
+        grossWt: 0,
+        lessWt: 0
+      }, true);
+      ctx().toast(`Added "${p.name}" (${p.purityKey.toUpperCase()}) — enter Gross Weight & press Enter!`);
+    });
+
     $('billItemsBody')?.addEventListener('input', (e) => {
       const inp = e.target.closest('[data-br]');
       if (!inp || inp.tagName === 'SELECT') return;
       const idx = Number(inp.dataset.br);
       const k = inp.dataset.k;
+      billRows[idx]._touched = true;
       billRows[idx][k] = ['grossWt', 'lessWt', 'rate', 'makingVal', 'stone', 'huidFee', 'disc'].includes(k) ? Number(inp.value) || 0 : inp.value;
-      renderBill();
+      // Auto-set purity/HSN/rate when user picks a jewellery preset from datalist!
+      if (k === 'desc') {
+        const preset = findPreset(inp.value);
+        if (preset) {
+          billRows[idx].purityKey = preset.purityKey;
+          billRows[idx].purity = PURITY_OPTS.find((p) => p.key === preset.purityKey)?.label || preset.purityKey;
+          billRows[idx].hsn = preset.hsn;
+          billRows[idx].rate = rateForPurity(preset.purityKey);
+          const pSel = document.querySelector(`[data-br="${idx}"][data-k="purityKey"]`);
+          const hSel = document.querySelector(`[data-br="${idx}"][data-k="hsn"]`);
+          const rInp = document.querySelector(`[data-br="${idx}"][data-k="rate"]`);
+          if (pSel) pSel.value = preset.purityKey;
+          if (hSel) hSel.value = preset.hsn;
+          if (rInp) rInp.value = billRows[idx].rate;
+        }
+      }
+      updateBillComputedUI(); // ZERO focus loss — cursor NEVER jumps!
     });
     $('billItemsBody')?.addEventListener('change', (e) => {
       const sel = e.target.closest('select[data-br]');
       if (!sel) return;
       const idx = Number(sel.dataset.br);
       const k = sel.dataset.k;
+      billRows[idx]._touched = true;
       billRows[idx][k] = sel.value;
       if (k === 'purityKey') {
         const opt = PURITY_OPTS.find((p) => p.key === sel.value);
         billRows[idx].purity = opt ? opt.label : sel.value;
         billRows[idx].rate = rateForPurity(sel.value);
         if (sel.value.includes('silver')) billRows[idx].hsn = '7114';
+        const rInp = document.querySelector(`[data-br="${idx}"][data-k="rate"]`);
+        const hSel = document.querySelector(`[data-br="${idx}"][data-k="hsn"]`);
+        if (rInp) rInp.value = billRows[idx].rate;
+        if (hSel) hSel.value = billRows[idx].hsn;
       }
-      renderBill();
+      updateBillComputedUI();
     });
+    // Tally / Marg-style smooth ENTER key navigation inside Item Cart!
+    $('billItemsBody')?.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      const el = e.target.closest('[data-br]');
+      if (!el) return;
+      e.preventDefault();
+      const idx = Number(el.dataset.br);
+      const k = el.dataset.k;
+      const pos = ITEM_FIELD_ORDER.indexOf(k);
+      if (pos >= 0 && pos < ITEM_FIELD_ORDER.length - 1) {
+        const nextKey = ITEM_FIELD_ORDER[pos + 1];
+        const nextEl = document.querySelector(`[data-br="${idx}"][data-k="${nextKey}"]`);
+        if (nextEl) { nextEl.focus(); if (nextEl.select) nextEl.select(); }
+      } else if (idx < billRows.length - 1) {
+        const nextRowEl = document.querySelector(`[data-br="${idx + 1}"][data-k="desc"]`);
+        nextRowEl?.focus();
+      } else {
+        addBillRow(null, true);
+      }
+    });
+    // Smooth ENTER navigation from Customer fields straight into Item #1!
+    const CUST_ENTER_ORDER = ['billCustName', 'billCustPhone', 'billCustPan', 'billCustAddr'];
+    CUST_ENTER_ORDER.forEach((id, i) => {
+      $(id)?.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        if (i < CUST_ENTER_ORDER.length - 1) $(CUST_ENTER_ORDER[i + 1])?.focus();
+        else document.querySelector('[data-br="0"][data-k="desc"]')?.focus();
+      });
+    });
+
     $('billItemsBody')?.addEventListener('click', (e) => {
       const del = e.target.closest('[data-br-del]');
       if (del) { billRows.splice(Number(del.dataset.brDel), 1); renderBill(); }
@@ -1425,13 +1679,13 @@
       const idx = Number(inp.dataset.ex);
       const k = inp.dataset.k;
       exRows[idx][k] = ['grossWt', 'stoneDed', 'meltPct'].includes(k) ? Number(inp.value) || 0 : inp.value;
-      renderBill();
+      updateBillComputedUI();
     });
     $('billExWrap')?.addEventListener('change', (e) => {
       const sel = e.target.closest('select[data-ex]');
       if (!sel) return;
       exRows[Number(sel.dataset.ex)][sel.dataset.k] = sel.value;
-      renderBill();
+      updateBillComputedUI();
     });
     $('billExWrap')?.addEventListener('click', (e) => {
       const del = e.target.closest('[data-ex-del]');
@@ -1440,15 +1694,25 @@
 
     $('billType')?.addEventListener('change', () => {
       $('billNo').value = nextInvoiceNumber($('billType').value);
-      renderBill();
+      updateBillComputedUI();
     });
     ['billNo', 'billDate', 'billPos', 'billCustName', 'billCustPhone', 'billCustPan', 'billCustGstin', 'billSalesperson', 'billCustAddr',
       'billOverallDisc', 'billNote', 'billAutoRound', 'payCash', 'payUpi', 'payCard', 'payBank', 'payAdvance',
       'gstMetalPct', 'gstMakingPct', 'gstSeparate'].forEach((id) => {
-      $(id)?.addEventListener('input', renderBill);
-      $(id)?.addEventListener('change', renderBill);
+      $(id)?.addEventListener('input', updateBillComputedUI);
+      $(id)?.addEventListener('change', updateBillComputedUI);
     });
-    $('billSearch')?.addEventListener('input', renderBill);
+    $('billSearch')?.addEventListener('input', updateBillComputedUI);
+
+    $('ownStaffQuickPills')?.addEventListener('click', (e) => {
+      const pill = e.target.closest('[data-own-quick-staff]');
+      if (!pill) return;
+      const val = pill.dataset.ownQuickStaff || '';
+      if ($('ownBillStaffFilter')) $('ownBillStaffFilter').value = val;
+      selectedOwnerStaff = val;
+      renderOwnerBillingReport();
+      if (val) $('ownStaffDetailPanel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
 
     $('fillFullCashBtn')?.addEventListener('click', () => {
       const c = computeBill();
@@ -1548,7 +1812,10 @@
     });
 
     ['ownBillFrom', 'ownBillTo', 'ownBillStaffFilter', 'ownBillTypeFilter'].forEach((id) => {
-      $(id)?.addEventListener('change', renderOwnerBillingReport);
+      $(id)?.addEventListener('change', () => {
+        if (id === 'ownBillStaffFilter') selectedOwnerStaff = $('ownBillStaffFilter').value || '';
+        renderOwnerBillingReport();
+      });
     });
     $('exportSalesCsvBtn')?.addEventListener('click', exportOwnerSalesCsv);
     $('ownStaffSalesBody')?.addEventListener('click', (e) => {
@@ -1580,11 +1847,11 @@
       p.addEventListener('click', () => {
         billPeriod = p.dataset.bp || 'all';
         document.querySelectorAll('#billPeriodPills .b-pill').forEach((x) => x.classList.toggle('active', x.dataset.bp === billPeriod));
-        renderBill();
+        updateBillComputedUI();
       });
     });
-    $('billStaffFilter')?.addEventListener('change', renderBill);
-    $('billShowQr')?.addEventListener('change', renderBill);
+    $('billStaffFilter')?.addEventListener('change', updateBillComputedUI);
+    $('billShowQr')?.addEventListener('change', updateBillComputedUI);
 
     // 1. Repeat Customer Auto-Fill Lookup (by last 10 mobile digits)
     function lookupRepeatCustomer(autoFillEmpty = true) {

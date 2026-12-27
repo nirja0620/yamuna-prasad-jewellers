@@ -163,6 +163,7 @@
             </div>
           </section>
 
+          <div id="ownStaffQuickPills" class="own-staff-pills" aria-label="Quick select staff to inspect"></div>
           <div id="ownBillPayBreakup" class="bill-summary-chips" style="margin-bottom:16px"></div>
 
           <h3 style="font-family:var(--font-display);font-size:1.35rem;color:var(--emerald);margin:10px 0 8px">Staff-Wise Sales Leaderboard <small style="font-family:var(--font-sans);font-size:.76rem;color:var(--muted);font-weight:500">(Click “View Bills” to see exactly what &amp; when each staff billed)</small></h3>
@@ -815,22 +816,19 @@
             <input type="text" id="billScanInput" class="scan-input" placeholder="Scan QR tag or enter code (Enter)" autocomplete="off" aria-label="Scan QR tag or enter item code" />
             <select id="billStockPick"><option value="">— Select an in-stock piece (auto-fills Wt, HUID, Purity &amp; Rate) —</option></select>
             <button type="button" class="btn btn-emerald btn-sm" id="addFromStockBtn">+ Add Picked Item</button>
-            <button type="button" class="btn btn-outline btn-sm" id="addBillRowBtn">+ Blank Item Row</button>
+            <button type="button" class="btn btn-outline btn-sm" id="addBillRowBtn">+ Add Item</button>
           </div>
 
-          <!-- Multi-Item Jewellery Cart -->
-          <div class="table-wrap" style="margin-bottom:8px">
-            <table class="data-table" style="min-width:1180px">
-              <thead>
-                <tr>
-                  <th>Item Name / Stock Code</th><th>HSN</th><th>Purity</th><th>HUID</th>
-                  <th>Gross (g)</th><th>Less (g)</th><th>Net (g)</th><th>Rate (₹/g)</th>
-                  <th>Making</th><th>Stone (₹)</th><th>HUID Fee</th><th>Disc (₹)</th><th>Taxable</th><th></th>
-                </tr>
-              </thead>
-              <tbody id="billItemsBody"></tbody>
-            </table>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+            <span class="enter-hint">⌨ Smooth Entry: Press <strong>Enter</strong> to jump to next field · Last field + <strong>Enter</strong> adds a new item!</span>
+            <select id="quickPresetAdd" aria-label="Quick add common jewellery item" style="padding:6px 10px;border:1px solid var(--gold);border-radius:999px;background:#fdf9ee;font-size:.76rem;font-weight:600;color:var(--emerald)">
+              <option value="">+ Quick Add Jewellery Item...</option>
+            </select>
           </div>
+
+          <!-- Clean Zero-Scroll Multi-Item Jewellery Cart -->
+          <div id="billItemsBody" class="bill-cart-list"></div>
+          <datalist id="jewelleryItemPresets"></datalist>
           <div id="billItemsSummary" class="bill-summary-chips"></div>
 
           <!-- Multi-Item Old Gold / Silver Exchange -->
