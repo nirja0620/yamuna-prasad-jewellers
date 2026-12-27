@@ -138,6 +138,7 @@
     if ($('invAddedDate')) $('invAddedDate').value = todayStr();
     if ($('scDate')) $('scDate').value = todayStr();
     if ($('billDate')) $('billDate').value = todayStr();
+    if ($('zcDate')) $('zcDate').value = todayStr();
     if (billRows.length === 0) addBillRow();
   }
 
@@ -944,12 +945,27 @@
         : '';
     }
     if ($('pbWordsAndPay')) {
+      const showQr = Boolean($('billShowQr')?.checked);
+      const qrSrc = ctx().safeUrl(s.qrUrl || 'assets/images/vip-upi-qr.jpg', 'assets/images/vip-upi-qr.jpg');
+      const upiId = s.upiId || 'nirja@pingpay';
+      const payAmtTxt = calc.balanceDue > 0 ? `Pay Balance: <strong>${inr(calc.balanceDue)}</strong>` : `Scan to Pay via UPI`;
+      const qrHtml = showQr
+        ? `<div class="bill-qr-row">
+            <img class="bill-qr-img" src="${esc(qrSrc)}" alt="UPI Payment QR" onerror="this.src='assets/images/vip-upi-qr.jpg'" />
+            <div style="font-size:.73rem;line-height:1.45">
+              <strong style="color:var(--emerald)">${payAmtTxt}</strong><br>
+              UPI ID: <code>${esc(upiId)}</code><br>
+              <small style="color:var(--muted)">GPay / PhonePe / Paytm / BHIM</small>
+            </div>
+          </div>`
+        : '';
       $('pbWordsAndPay').innerHTML = `
         <strong>Amount in Words:</strong><br>${esc(amountInWordsINR(calc.grandTotal))}<br>
         <div style="margin-top:6px;border-top:1px dashed var(--line);padding-top:6px">
           <strong>Payment Breakup:</strong> ${esc(calc.paymentMode)}<br>
           ${$('billNote')?.value ? `<strong>Note:</strong> ${esc($('billNote').value)}` : ''}
         </div>
+        ${qrHtml}
       `;
     }
     if ($('pbTotals')) {
@@ -1568,6 +1584,193 @@
       });
     });
     $('billStaffFilter')?.addEventListener('change', renderBill);
+    $('billShowQr')?.addEventListener('change', renderBill);
+
+    // 1. Repeat Customer Auto-Fill Lookup (by last 10 mobile digits)
+    function lookupRepeatCustomer(autoFillEmpty = true) {
+      const badge = $('custLookupBadge');
+      if (!badge) return;
+      const d = digits($('billCustPhone')?.value || '').slice(-10);
+      if (d.length < 10) { badge.hidden = true; return; }
+      const st = ctx().state;
+      const matchPhone = (p) => digits(p).slice(-10) === d;
+      const invs = (st.invoices || []).filter((x) => matchPhone(x.customer_phone));
+      const led = (st.ledger || []).filter((x) => matchPhone(x.phone));
+      const cos = (st.customOrders || []).filter((x) => matchPhone(x.phone));
+      const bks = (st.bookings || []).filter((x) => matchPhone(x.phone));
+      const latestInv = invs[0];
+      const latestLed = led[0];
+      const latestCo = cos[0];
+      const latestBk = bks[0];
+      if (!latestInv && !latestLed && !latestCo && !latestBk) { badge.hidden = true; return; }
+
+      const foundName = latestInv?.customer_name || latestLed?.customer_name || latestCo?.customer_name || latestBk?.name || '';
+      const foundAddr = latestInv?.customer_address || '';
+      const foundPan = latestInv?.customer_pan || '';
+      const foundGstin = latestInv?.customer_gstin || '';
+      const prevTotal = invs.reduce((s, x) => s + Number(x.grand_total || 0), 0);
+      const dueBal = led.reduce((s, x) => s + Math.max(0, Number(x.total_amount || 0) - Number(x.paid_amount || 0)), 0);
+
+      if (autoFillEmpty) {
+        if (!$('billCustName').value.trim() && foundName) $('billCustName').value = foundName;
+        if (!$('billCustAddr').value.trim() && foundAddr) $('billCustAddr').value = foundAddr;
+        if ($('billCustPan') && !$('billCustPan').value.trim() && foundPan) $('billCustPan').value = foundPan;
+        if ($('billCustGstin') && !$('billCustGstin').value.trim() && foundGstin) $('billCustGstin').value = foundGstin;
+      }
+
+      badge.className = 'cust-lookup-badge' + (dueBal > 0 ? ' has-due' : '');
+      badge.hidden = false;
+      badge.innerHTML = `
+        <span>★ <strong>Repeat Customer:</strong> ${esc(foundName)} · ${invs.length} bill${invs.length === 1 ? '' : 's'} (${inr(prevTotal)})${dueBal > 0 ? ` · <strong>Pending Udhaar: ${inr(dueBal)}</strong>` : ' · No Udhaar Due'}${cos.length ? ` · ${cos.length} custom order` : ''}</span>
+        <button type="button" class="btn btn-outline btn-sm" id="applyCustAutofillBtn" style="color:var(--emerald);border-color:var(--line)">Auto-Fill Details</button>
+      `;
+      $('applyCustAutofillBtn')?.addEventListener('click', () => {
+        if (foundName) $('billCustName').value = foundName;
+        if (foundAddr) $('billCustAddr').value = foundAddr;
+        if ($('billCustPan') && foundPan) $('billCustPan').value = foundPan;
+        if ($('billCustGstin') && foundGstin) $('billCustGstin').value = foundGstin;
+        renderBill();
+        ctx().toast(`Auto-filled ${foundName}'s saved details!`);
+      });
+    }
+    $('billCustPhone')?.addEventListener('input', () => lookupRepeatCustomer(true));
+    $('billCustPhone')?.addEventListener('blur', () => lookupRepeatCustomer(true));
+
+    // 2. QR / Barcode Scanner Box (parses YPKK|CODE|... or raw item code / HUID)
+    $('billScanInput')?.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      const raw = $('billScanInput').value.trim();
+      if (!raw) return;
+      const parts = raw.includes('|') ? raw.split('|') : [raw];
+      const code = (parts[0].toUpperCase() === 'YPKK' && parts[1] ? parts[1] : parts[0]).trim().toUpperCase();
+      const inv = ctx().state.inventory || [];
+      const item = inv.find((x) => String(x.item_code || '').toUpperCase() === code) ||
+        inv.find((x) => x.huid && String(x.huid).toUpperCase() === code);
+      $('billScanInput').value = '';
+      if (!item) {
+        ctx().toast(`Stock item "${code}" not found in inventory.`, true);
+        return;
+      }
+      if (item.status !== 'in_stock') {
+        ctx().toast(`⚠ "${item.item_code}" status is "${item.status.toUpperCase()}" (not in stock)!`, true);
+        return;
+      }
+      const pk = item.purity_key === 'silver' ? 'silver925' : (['24k', '22k', '18k'].includes(item.purity_key) ? item.purity_key : '22k');
+      addBillRow({
+        stockId: item.id,
+        stockCode: item.item_code,
+        desc: item.title,
+        hsn: item.category === 'coin' ? '7118' : (item.purity_key === 'silver' ? '7114' : '7113'),
+        purityKey: pk,
+        purity: item.purity || (PURITY_OPTS.find((p) => p.key === pk)?.label || '22K (916)'),
+        huid: item.huid || '',
+        grossWt: Number(item.gross_weight || item.net_weight || 0),
+        lessWt: Math.max(0, Number(item.gross_weight || 0) - Number(item.net_weight || 0))
+      });
+      ctx().toast(`📷 Scanned & added ${item.item_code} (${item.title})!`);
+    });
+
+    // 3. Day-End Cash Drawer Closing / Z-Report
+    function computeZReport() {
+      const targetDate = $('zcDate')?.value || istDateOf(Date.now());
+      const st = ctx().state;
+      const priv = Boolean(st.privileged);
+      const curUser = st.admin || {};
+      const all = (st.invoices || []).filter((b) => {
+        const dt = String(b.invoice_date || '').slice(0, 10);
+        if (dt !== targetDate) return false;
+        if ((b.bill_type || 'tax_invoice') === 'estimate') return false;
+        if (!priv) {
+          return (b.billed_by_user_id && b.billed_by_user_id === curUser.userId) ||
+            (b.billed_by_staff_id && b.billed_by_staff_id === curUser.staffId) ||
+            (b.billed_by_email && b.billed_by_email === curUser.email);
+        }
+        return true;
+      });
+      const pm = paymentModeSum(all);
+      const sales = all.reduce((s, b) => s + Number(b.grand_total || 0), 0);
+      const exTotal = all.reduce((s, b) => s + Number(b.exchange_credit || 0), 0);
+      const udhaarTotal = all.reduce((s, b) => s + Number(b.balance_due || 0), 0);
+      const opening = Math.max(0, Number($('zcOpening')?.value) || 0);
+      const expense = Math.max(0, Number($('zcExpense')?.value) || 0);
+      const actual = Math.max(0, Number($('zcActual')?.value) || 0);
+      const expectedCash = Math.max(0, opening + pm.cash - expense);
+      const variance = actual - expectedCash;
+      return { targetDate, priv, scopeName: priv ? 'All Showroom Counters' : (curUser.staffId || 'Staff'), count: all.length, sales, pm, exTotal, udhaarTotal, opening, expense, actual, expectedCash, variance };
+    }
+
+    function renderZReport() {
+      if (!$('zcTiles')) return;
+      const z = computeZReport();
+      if ($('zcSubtitle')) $('zcSubtitle').textContent = `Date: ${z.targetDate} · Scope: ${z.scopeName} · ${z.count} bill${z.count === 1 ? '' : 's'} (Estimates excluded)`;
+      $('zcTiles').innerHTML = [
+        ['Opening Cash', inr(z.opening), ''],
+        ['Cash Sales (+)', inr(z.pm.cash), ''],
+        ['Cash Out / Exp (−)', inr(z.expense), ''],
+        ['Expected Drawer Cash', inr(z.expectedCash), 'zreport-tile--accent'],
+        ['UPI Sales', inr(z.pm.upi), ''],
+        ['Card Sales', inr(z.pm.card), ''],
+        ['Bank / RTGS', inr(z.pm.bank), ''],
+        ['Advance Adjusted', inr(z.pm.advance), ''],
+        ['Old Exchange', inr(z.exTotal), ''],
+        ['Pending / Udhaar', inr(z.udhaarTotal), ''],
+        ['Total Billing', inr(z.sales), 'zreport-tile--accent']
+      ].map(([l, v, cls]) => `<div class="zreport-tile ${cls}"><span>${l}</span><strong>${v}</strong></div>`).join('');
+
+      const vl = $('zcVarianceLine');
+      if (vl) {
+        if (z.actual === 0 && z.expectedCash > 0) {
+          vl.style.background = '#f1f5f9'; vl.style.color = '#334155';
+          vl.textContent = `Enter Actual Counted Cash above to check drawer match (Expected: ${inr(z.expectedCash)}).`;
+        } else if (z.variance === 0) {
+          vl.style.background = '#d1fae5'; vl.style.color = '#065f46';
+          vl.textContent = `✓ CASH DRAWER MATCHED EXACTLY! Counted: ${inr(z.actual)} = Expected: ${inr(z.expectedCash)}`;
+        } else if (z.variance < 0) {
+          vl.style.background = '#fee2e2'; vl.style.color = '#991b1b';
+          vl.textContent = `⚠ CASH SHORT: −${inr(Math.abs(z.variance))} (Counted ${inr(z.actual)} vs Expected ${inr(z.expectedCash)})`;
+        } else {
+          vl.style.background = '#dbeafe'; vl.style.color = '#1e40af';
+          vl.textContent = `ℹ CASH OVER: +${inr(z.variance)} (Counted ${inr(z.actual)} vs Expected ${inr(z.expectedCash)})`;
+        }
+      }
+    }
+
+    $('toggleDayCloseBtn')?.addEventListener('click', () => {
+      const card = $('dayCloseCard');
+      if (!card) return;
+      card.hidden = !card.hidden;
+      if (!card.hidden) {
+        if (!$('zcDate').value) $('zcDate').value = istDateOf(Date.now());
+        renderZReport();
+        card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    });
+    $('closeDayCloseBtn')?.addEventListener('click', () => { if ($('dayCloseCard')) $('dayCloseCard').hidden = true; });
+    ['zcDate', 'zcOpening', 'zcExpense', 'zcActual', 'zcNote'].forEach((id) => {
+      $(id)?.addEventListener('input', renderZReport);
+      $(id)?.addEventListener('change', renderZReport);
+    });
+    $('printZReportBtn')?.addEventListener('click', () => {
+      renderZReport();
+      document.body.classList.add('printing-zreport');
+      window.print();
+      setTimeout(() => document.body.classList.remove('printing-zreport'), 1200);
+    });
+    $('waZReportBtn')?.addEventListener('click', () => {
+      const z = computeZReport();
+      const ownerWa = ctx().state.settings?.phoneWa || '919939212560';
+      const note = $('zcNote')?.value.trim() || '';
+      const msg = `🧮 Day-End Closing (Z-Report) — ${z.targetDate}\n` +
+        `Yamuna Prasad Krishna Kumar Jewellers (${z.scopeName})\n` +
+        `Bills: ${z.count} | Total Billing: ${inr(z.sales)}\n` +
+        `Cash Sales: ${inr(z.pm.cash)} | UPI: ${inr(z.pm.upi)} | Card: ${inr(z.pm.card)} | Bank: ${inr(z.pm.bank)}\n` +
+        `Old Exchange: ${inr(z.exTotal)} | Pending Udhaar: ${inr(z.udhaarTotal)}\n` +
+        `Opening Cash: ${inr(z.opening)} | Cash Out: ${inr(z.expense)}\n` +
+        `Expected Cash: ${inr(z.expectedCash)} | Counted: ${inr(z.actual)} | Diff: ${z.variance >= 0 ? '+' : '−'}${inr(Math.abs(z.variance))}` +
+        (note ? `\nNote: ${note}` : '');
+      window.open(waLink(ownerWa, msg), '_blank', 'noopener');
+    });
     ['audStaffFilter', 'audDateFilter', 'audEntityFilter', 'audAlertsOnly'].forEach((id) => {
       $(id)?.addEventListener('change', renderFilteredOwnerAudit);
     });

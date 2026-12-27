@@ -267,6 +267,47 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 .kpi-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 900px) { .kpi-grid--3 { grid-template-columns: 1fr; } }
 
+/* Repeat Customer Badge, Invoice Payment QR & Day-End Z-Report */
+.cust-lookup-badge {
+  margin-top: 6px; padding: 7px 11px; border-radius: 7px;
+  background: #ecfdf5; border: 1px solid #6ee7b7; color: #065f46;
+  font-size: .78rem; font-weight: 600; display: flex; align-items: center;
+  justify-content: space-between; gap: 8px; flex-wrap: wrap;
+}
+.cust-lookup-badge.has-due { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+.bill-qr-row {
+  display: flex; gap: 12px; align-items: center; margin-top: 8px;
+  padding-top: 8px; border-top: 1px dashed var(--line);
+}
+.bill-qr-img {
+  width: 92px; height: 92px; object-fit: contain; border-radius: 6px;
+  border: 1px solid var(--line); background: #fff; padding: 3px; flex-shrink: 0;
+}
+.printable-bill.bill-thermal .bill-qr-row { flex-direction: column; text-align: center; }
+.printable-bill.bill-thermal .bill-qr-img { width: 120px; height: 120px; }
+.scan-input {
+  min-width: 220px; max-width: 290px; padding: 8px 11px;
+  border: 1.5px solid var(--emerald); border-radius: 6px;
+  background: #fff; font-size: .82rem; font-weight: 600;
+}
+.scan-input:focus { outline: none; box-shadow: 0 0 0 3px rgba(198,160,82,.25); }
+.zreport-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px; margin: 12px 0;
+}
+.zreport-tile {
+  background: var(--ivory); border: 1px solid var(--line);
+  border-radius: 8px; padding: 10px 12px; font-size: .78rem;
+}
+.zreport-tile strong { display: block; font-size: 1.15rem; color: var(--emerald); margin-top: 2px; }
+.zreport-tile--accent { background: var(--emerald); color: #f8f3ea; border-color: var(--emerald); }
+.zreport-tile--accent strong { color: var(--gold-light); }
+@media print {
+  body.printing-zreport #printableBill { display: none !important; }
+  body.printing-zreport #dayCloseCard { display: block !important; border: 1px solid #000 !important; box-shadow: none !important; }
+  body.printing-zreport #dayCloseCard .no-print { display: none !important; }
+}
+
 /* 80mm Thermal Receipt Preview / Print */
 .printable-bill.bill-thermal { max-width: 310px; margin: 0 auto; padding: 12px !important; font-size: .72rem; border-style: dashed; }
 .printable-bill.bill-thermal .bill-head { flex-direction: column; text-align: center; gap: 4px; }

@@ -750,6 +750,7 @@
             </div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
               <span class="staff-chip" id="billActorBadge">Billed By: —</span>
+              <button type="button" class="btn btn-outline btn-sm" id="toggleDayCloseBtn">🧮 Day-End Cash Close</button>
               <button type="button" class="btn btn-outline btn-sm" id="newBlankBillBtn">+ New Blank Bill</button>
             </div>
           </div>
@@ -797,16 +798,21 @@
               </select>
             </div>
             <div class="field"><label for="billCustName">Customer Name *</label><input type="text" id="billCustName" placeholder="Full Name" /></div>
-            <div class="field"><label for="billCustPhone">Customer Mobile (10-digit)</label><input type="tel" id="billCustPhone" placeholder="99392xxxxx" /></div>
+            <div class="field">
+              <label for="billCustPhone">Customer Mobile (Auto-Fill)</label>
+              <input type="tel" id="billCustPhone" placeholder="Type 10-digit mobile..." autocomplete="off" />
+            </div>
             <div class="field"><label for="billCustPan">Customer PAN (₹2L+ Mandatory)</label><input type="text" id="billCustPan" maxlength="10" placeholder="ABCDE1234F" style="text-transform:uppercase" /></div>
             <div class="field"><label for="billCustGstin">Customer GSTIN (B2B optional)</label><input type="text" id="billCustGstin" placeholder="Optional" style="text-transform:uppercase" /></div>
             <div class="field"><label for="billSalesperson">Counter Salesperson</label><input type="text" id="billSalesperson" placeholder="Auto = Logged-in staff" /></div>
             <div class="field field--full"><label for="billCustAddr">Customer Address</label><input type="text" id="billCustAddr" placeholder="Motihari, East Champaran, Bihar" /></div>
           </div>
+          <div id="custLookupBadge" class="cust-lookup-badge" hidden></div>
 
-          <!-- Quick Pick from Live Stock Inventory -->
+          <!-- QR / Barcode Scanner + Quick Pick from Live Stock Inventory -->
           <div class="bill-item-pick-bar">
-            <strong style="font-size:.78rem;color:var(--emerald)">📦 Quick Pick Stock:</strong>
+            <strong style="font-size:.78rem;color:var(--emerald)">📷 Scan / Pick:</strong>
+            <input type="text" id="billScanInput" class="scan-input" placeholder="Scan QR tag or enter code (Enter)" autocomplete="off" aria-label="Scan QR tag or enter item code" />
             <select id="billStockPick"><option value="">— Select an in-stock piece (auto-fills Wt, HUID, Purity &amp; Rate) —</option></select>
             <button type="button" class="btn btn-emerald btn-sm" id="addFromStockBtn">+ Add Picked Item</button>
             <button type="button" class="btn btn-outline btn-sm" id="addBillRowBtn">+ Blank Item Row</button>
@@ -863,6 +869,7 @@
 
           <!-- Smart ERP Toggles -->
           <div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;align-items:center;font-size:.84rem">
+            <label style="display:inline-flex;align-items:center;gap:6px"><input type="checkbox" id="billShowQr" checked /> Print <strong>Payment UPI QR</strong> on Bill</label>
             <label style="display:inline-flex;align-items:center;gap:6px"><input type="checkbox" id="billMarkSold" checked /> Auto-mark picked stock items as <strong>SOLD</strong></label>
             <label style="display:inline-flex;align-items:center;gap:6px"><input type="checkbox" id="billPostUdhaar" /> Auto-add pending balance to <strong>Udhaar Ledger</strong></label>
             <input type="date" id="billUdhaarDue" aria-label="Udhaar due date" style="padding:5px 8px;border:1px solid var(--line);border-radius:6px;font-size:.8rem" />
@@ -875,6 +882,32 @@
             <button type="button" class="btn btn-emerald" id="printBillBtn">🖨 Print A4 Invoice</button>
             <button type="button" class="btn btn-outline" id="printThermalBtn">🧾 80mm Thermal Slip</button>
             <button type="button" class="btn btn-wa" id="waBillShareBtn" style="padding:10px 18px;font-size:.74rem">WhatsApp Bill Summary</button>
+          </div>
+        </div>
+
+        <!-- Day-End Cash Drawer Closing / Z-Report Card -->
+        <div class="panel-card" id="dayCloseCard" style="margin-bottom:20px;border-color:var(--gold)" hidden>
+          <div class="panel-head" style="margin-bottom:8px">
+            <div>
+              <h2>🧮 Day-End Cash Drawer Closing (Z-Report)</h2>
+              <p class="panel-sub" id="zcSubtitle" style="margin-bottom:0">Match evening physical cash against today's cash/UPI/card sales &amp; send summary to owner's WhatsApp.</p>
+            </div>
+            <div class="filters no-print">
+              <input type="date" id="zcDate" aria-label="Z-Report date" />
+              <button type="button" class="btn btn-outline btn-sm" id="closeDayCloseBtn" style="color:var(--emerald);border-color:var(--line)">Hide ×</button>
+            </div>
+          </div>
+          <div class="form-grid-3 no-print" style="margin-bottom:10px">
+            <div class="field"><label for="zcOpening">Opening Cash in Drawer (₹)</label><input type="number" id="zcOpening" min="0" value="0" /></div>
+            <div class="field"><label for="zcExpense">Cash Out / Expense / Payout (₹)</label><input type="number" id="zcExpense" min="0" value="0" /></div>
+            <div class="field"><label for="zcActual">Actual Counted Cash (₹)</label><input type="number" id="zcActual" min="0" value="0" /></div>
+            <div class="field field--full"><label for="zcNote">Closing Note (Expense details / hand-over)</label><input type="text" id="zcNote" placeholder="e.g. Tea/staff advance ₹500, handed to Owner" /></div>
+          </div>
+          <div class="zreport-grid" id="zcTiles"></div>
+          <div id="zcVarianceLine" style="padding:10px 14px;border-radius:8px;font-size:.9rem;font-weight:700;margin-top:8px"></div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px" class="no-print">
+            <button type="button" class="btn btn-emerald btn-sm" id="printZReportBtn">🖨 Print Z-Report</button>
+            <button type="button" class="btn btn-wa btn-sm" id="waZReportBtn" style="padding:8px 16px;font-size:.74rem">Send Closing Report on WhatsApp</button>
           </div>
         </div>
 
