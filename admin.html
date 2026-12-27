@@ -20,8 +20,8 @@
       <p id="authSubtitle">Yamuna Prasad Krishna Kumar Jewellers · Motihari</p>
       <form id="loginForm">
         <div class="field" id="emailFieldWrap" hidden>
-          <label for="adminEmail">Admin Email</label>
-          <input type="email" id="adminEmail" autocomplete="username" placeholder="admin@example.com" />
+          <label for="adminEmail">Staff ID or Admin Email</label>
+          <input type="text" id="adminEmail" autocomplete="username" placeholder="e.g. STF-001 or owner@email.com" />
         </div>
         <div class="field">
           <label for="adminPassword">Admin Password</label>
@@ -78,13 +78,14 @@
       </section>
 
       <nav class="tabs" role="tablist">
+        <button type="button" class="tab priv-only" data-tab="owner" id="ownerTabBtn" hidden>Owner Dashboard</button>
         <button type="button" class="tab active" data-tab="rates">Live Rates</button>
         <button type="button" class="tab" data-tab="bookings">Bookings</button>
         <button type="button" class="tab" data-tab="catalogue">Photos &amp; HUID</button>
         <button type="button" class="tab" data-tab="inventory">Stock &amp; QR</button>
         <button type="button" class="tab" data-tab="ledger">Udhaar &amp; Orders</button>
         <button type="button" class="tab" data-tab="billing">GST Billing</button>
-        <button type="button" class="tab" data-tab="settings">Settings &amp; Staff</button>
+        <button type="button" class="tab priv-only" data-tab="settings" id="settingsTabBtn">Settings &amp; Staff</button>
       </nav>
 
       <div id="schemaV2Banner" class="toast err" hidden>
@@ -92,6 +93,85 @@
       </div>
 
       <div class="toast" id="toast" role="status"></div>
+
+      <!-- TAB 0: OWNER / DEVELOPER DASHBOARD (RLS + Edge enforced!) -->
+      <section class="panel" id="panel-owner">
+        <section class="kpi-grid" style="margin-bottom:20px">
+          <div class="kpi-card">
+            <span class="kpi-label">Changes Today (IST)</span>
+            <strong class="kpi-val" id="ownChangesToday">0</strong>
+            <span class="kpi-sub">Trigger-logged changes</span>
+          </div>
+          <div class="kpi-card kpi-card--accent">
+            <span class="kpi-label">Alerts (Bills/Rates/Stock)</span>
+            <strong class="kpi-val" id="ownAlertsCount">0</strong>
+            <span class="kpi-sub">High-attention events</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Staff Logins Today</span>
+            <strong class="kpi-val" id="ownLoginsToday">0</strong>
+            <span class="kpi-sub">Individual ID tracking</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Visitors (Today / 7d)</span>
+            <strong class="kpi-val" id="ownVisitors">0 / 0</strong>
+            <span class="kpi-sub">Privacy-friendly (no cookies)</span>
+          </div>
+        </section>
+
+        <div class="panel-card" style="margin-bottom:20px">
+          <h2>⚠ Alerts — Deleted Bills, Rate &amp; Stock Changes</h2>
+          <p class="panel-sub">Generated automatically by tamper-proof Postgres database triggers.</p>
+          <div id="ownerAlertsFeed" style="display:grid;gap:8px"></div>
+        </div>
+
+        <div class="panel-card" style="margin-bottom:20px">
+          <h2>Privacy-Friendly Visitor Analytics (7 Days)</h2>
+          <p class="panel-sub">Zero cookies, zero IP storage, zero personal data — only anonymous device, referrer host &amp; event counts.</p>
+          <div id="ownerAnalyticsBox" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px"></div>
+        </div>
+
+        <div class="panel-card" style="margin-bottom:20px">
+          <div class="panel-head">
+            <div>
+              <h2>Trigger Audit Log (Old → New Values, IST)</h2>
+              <p class="panel-sub">Immutable Postgres audit trail — staff cannot view, edit or delete logs.</p>
+            </div>
+            <div class="filters">
+              <select id="audStaffFilter" aria-label="Filter by staff"><option value="">All Staff</option></select>
+              <input type="date" id="audDateFilter" aria-label="Filter by date" />
+              <select id="audEntityFilter" aria-label="Filter by module">
+                <option value="">All Modules</option>
+                <option value="rates">Rates</option>
+                <option value="inventory_items">Stock</option>
+                <option value="bookings">Bookings</option>
+                <option value="credit_ledger">Udhaar</option>
+                <option value="custom_orders">Orders</option>
+                <option value="invoices">Bills</option>
+                <option value="catalogue">Photos</option>
+                <option value="admin_users">Staff</option>
+              </select>
+              <label style="display:inline-flex;align-items:center;gap:5px;font-size:.78rem"><input type="checkbox" id="audAlertsOnly" /> Alerts only</label>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Date/Time (IST)</th><th>Who (Role / ID)</th><th>Action / Module</th><th>Summary &amp; Old → New Diff</th></tr></thead>
+              <tbody id="ownerAuditBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h2>Staff Login History (IST)</h2>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Login Time (IST)</th><th>Staff ID / Email</th><th>Role</th><th>Device / Browser</th></tr></thead>
+              <tbody id="ownerLoginsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
 
       <!-- TAB 1: RATES -->
       <section class="panel active" id="panel-rates">
@@ -513,11 +593,26 @@
         </div>
 
         <div class="panel-card">
-          <h2>Staff Logins &amp; Roles</h2>
-          <p class="panel-sub">All logins use Supabase Auth + Row-Level Security. Add staff in Supabase Dashboard → Authentication → Users, then insert their email in <code>public.admin_users</code> with role <code>owner</code>, <code>admin</code>, or <code>staff</code>.</p>
+          <h2>Staff Accounts &amp; Roles (Owner &amp; Developer Only)</h2>
+          <p class="panel-sub">Create individual staff IDs with their own passwords (no shared accounts). Disable or reset passwords anytime via Supabase Edge Function — public signup should be disabled in Supabase Auth settings.</p>
+
+          <form id="createStaffForm" class="form-grid-3" style="margin-bottom:18px;padding:14px;background:var(--ivory);border:1px solid var(--line);border-radius:8px">
+            <div class="field"><label for="stFullName">Full Name *</label><input type="text" id="stFullName" required placeholder="e.g. Rahul Kumar" /></div>
+            <div class="field"><label for="stStaffId">Staff ID * (for login)</label><input type="text" id="stStaffId" required placeholder="e.g. STF-001" /></div>
+            <div class="field"><label for="stRole">Role</label>
+              <select id="stRole">
+                <option value="staff">Staff (Counter Ops Only)</option>
+                <option value="developer">Developer (Owner-only assign)</option>
+              </select>
+            </div>
+            <div class="field"><label for="stEmail">Optional Real Email</label><input type="email" id="stEmail" placeholder="Leave blank to use Staff ID" /></div>
+            <div class="field"><label for="stPassword">Initial Password * (min 8)</label><input type="password" id="stPassword" required minlength="8" placeholder="Strong unique password" /></div>
+            <div class="field field--end"><button type="submit" class="btn btn-gold">+ Create Staff Account</button></div>
+          </form>
+
           <div class="table-wrap">
             <table class="data-table">
-              <thead><tr><th>Email</th><th>Role</th><th>Added On</th></tr></thead>
+              <thead><tr><th>Staff ID / Name</th><th>Login Email</th><th>Role</th><th>Status</th><th>Last Login</th><th>Actions</th></tr></thead>
               <tbody id="staffBody"></tbody>
             </table>
           </div>

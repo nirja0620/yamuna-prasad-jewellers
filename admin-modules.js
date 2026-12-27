@@ -184,32 +184,160 @@
   }
 
   /* -------------------------------------------------------------------------
-     3. Audit Log & Staff Roles
+     3. Owner Dashboard (Alerts, Analytics, Filterable Trigger Audit, Logins & Staff)
      ------------------------------------------------------------------------- */
+  function istDateOf(ts) {
+    if (!ts) return '';
+    return new Date(new Date(ts).getTime() + 5.5 * 60 * 60 * 1000).toISOString().split('T')[0];
+  }
+
   function renderAuditAndStaff() {
     const st = ctx().state;
+    const priv = Boolean(st.privileged);
     const logs = Array.isArray(st.auditLogs) ? st.auditLogs : [];
-    if ($('auditBody')) {
-      $('auditBody').innerHTML = logs.map((l) => `
-        <tr>
-          <td style="white-space:nowrap;font-size:.76rem">${new Date(l.created_at).toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' })}</td>
-          <td>${esc(l.actor_email)}<br><small>${esc(l.actor_role)}</small></td>
-          <td><span class="stat-chip">${esc(l.action)}</span></td>
-          <td>${esc(l.entity)}</td>
-          <td>${esc(l.summary)}</td>
-        </tr>
-      `).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted)">No audit history yet.</td></tr>';
-    }
+    const logins = Array.isArray(st.staffLogins) ? st.staffLogins : [];
     const staff = Array.isArray(st.staff) ? st.staff : [];
+    const analytics = st.analytics || null;
+    const todayIst = istDateOf(Date.now());
+
+    // Populate Inventory tab mini audit only for privileged users
+    if ($('auditBody')) {
+      $('auditBody').innerHTML = priv
+        ? (logs.slice(0, 25).map((l) => `
+          <tr>
+            <td style="white-space:nowrap;font-size:.76rem">${esc(l.created_at_ist || l.created_at)}</td>
+            <td>${esc(l.actor_staff_id || l.actor_email)}<br><small>${esc(l.actor_role)}</small></td>
+            <td><span class="stat-chip">${esc(l.action)}</span></td>
+            <td>${esc(l.entity)}</td>
+            <td>${esc(l.summary)}</td>
+          </tr>
+        `).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted)">No audit history yet.</td></tr>')
+        : '<tr><td colspan="5" style="text-align:center;color:var(--muted)">🔒 Audit logs are restricted to Owner & Developer roles (enforced by RLS).</td></tr>';
+    }
+
+    // Owner Dashboard KPIs & Alerts
+    if (priv && $('ownChangesToday')) {
+      const todayChanges = logs.filter((l) => istDateOf(l.created_at) === todayIst);
+      const alerts = logs.filter((l) => l.is_alert);
+      const loginsToday = logins.filter((l) => istDateOf(l.logged_in_at) === todayIst);
+      $('ownChangesToday').textContent = todayChanges.length;
+      $('ownAlertsCount').textContent = alerts.length;
+      $('ownLoginsToday').textContent = loginsToday.length;
+      $('ownVisitors').textContent = analytics ? `${analytics.todayViews} / ${analytics.total7dViews}` : '0 / 0';
+
+      // Alerts Feed
+      if ($('ownerAlertsFeed')) {
+        const badgeLbl = {
+          deleted_bill: '🚨 DELETED BILL',
+          rate_change: '💰 RATE CHANGE',
+          stock_change: '📦 STOCK CHANGE',
+          deleted_booking: '🗑 DELETED BOOKING',
+          staff_change: '👤 STAFF CHANGE'
+        };
+        $('ownerAlertsFeed').innerHTML = alerts.slice(0, 12).map((a) => `
+          <div style="padding:10px 12px;border-radius:8px;border:1px solid ${a.alert_type === 'deleted_bill' ? '#fca5a5' : '#fde68a'};background:${a.alert_type === 'deleted_bill' ? '#fef2f2' : '#fffbeb'};font-size:.82rem">
+            <strong>${esc(badgeLbl[a.alert_type] || 'ALERT')}</strong> · ${esc(a.summary)}
+            <div style="font-size:.73rem;color:var(--muted);margin-top:2px">By <strong>${esc(a.actor_staff_id || a.actor_email)}</strong> (${esc(a.actor_role)}) · ${esc(a.created_at_ist || a.created_at)}</div>
+          </div>
+        `).join('') || '<p style="font-size:.84rem;color:var(--muted)">No alerts yet. Deleted bills, rate updates &amp; stock changes will highlight here automatically.</p>';
+      }
+
+      // Analytics Summary
+      if ($('ownerAnalyticsBox') && analytics) {
+        const topRefs = Object.entries(analytics.byRef || {}).sort((a, b) => b[1] - a[1]).slice(0, 5)
+          .map(([k, v]) => `${esc(k)}: <strong>${v}</strong>`).join('<br>') || 'No data yet';
+        const devs = Object.entries(analytics.byDevice || {})
+          .map(([k, v]) => `${esc(k)}: <strong>${v}</strong>`).join(' · ') || '—';
+        const evs = Object.entries(analytics.byEvent || {})
+          .map(([k, v]) => `${esc(k.replace('_', ' '))}: <strong>${v}</strong>`).join('<br>') || '—';
+        $('ownerAnalyticsBox').innerHTML = `
+          <div style="padding:12px;background:var(--ivory);border:1px solid var(--line);border-radius:8px;font-size:.84rem">
+            <strong>Page Views</strong><br>Today: <strong>${analytics.todayViews}</strong> (Unique: ${analytics.uniqueToday})<br>Last 7d: <strong>${analytics.total7dViews}</strong> (Unique: ${analytics.uniqueSessions7d})
+          </div>
+          <div style="padding:12px;background:var(--ivory);border:1px solid var(--line);border-radius:8px;font-size:.84rem">
+            <strong>Devices</strong><br>${devs}
+          </div>
+          <div style="padding:12px;background:var(--ivory);border:1px solid var(--line);border-radius:8px;font-size:.84rem">
+            <strong>Top Referrers</strong><br>${topRefs}
+          </div>
+          <div style="padding:12px;background:var(--ivory);border:1px solid var(--line);border-radius:8px;font-size:.84rem">
+            <strong>Visitor Actions</strong><br>${evs}
+          </div>
+        `;
+      }
+
+      // Filter dropdown options for staff
+      const sel = $('audStaffFilter');
+      if (sel) {
+        const curVal = sel.value;
+        const actors = Array.from(new Set(logs.map((l) => l.actor_email).filter(Boolean)));
+        sel.innerHTML = `<option value="">All Staff</option>` + actors.map((em) => `<option value="${esc(em)}" ${curVal === em ? 'selected' : ''}>${esc(em)}</option>`).join('');
+      }
+      renderFilteredOwnerAudit();
+
+      // Staff login times
+      if ($('ownerLoginsBody')) {
+        $('ownerLoginsBody').innerHTML = logins.map((l) => `
+          <tr>
+            <td style="white-space:nowrap;font-size:.78rem">${esc(l.logged_in_ist || l.logged_in_at)}</td>
+            <td><strong>${esc(l.staff_id || '—')}</strong><br><small>${esc(l.email)}</small></td>
+            <td><span class="tier-badge tier-normal">${esc(l.role)}</span></td>
+            <td style="font-size:.74rem;max-width:260px;overflow:hidden;text-overflow:ellipsis">${esc(l.user_agent || '—')}</td>
+          </tr>
+        `).join('') || '<tr><td colspan="4" style="color:var(--muted)">No login records yet.</td></tr>';
+      }
+    }
+
+    // Staff Account Manager
     if ($('staffBody')) {
       $('staffBody').innerHTML = staff.map((s) => `
         <tr>
-          <td><strong>${esc(s.email)}</strong></td>
-          <td><span class="tier-badge tier-normal">${esc(s.role)}</span></td>
-          <td>${new Date(s.created_at).toLocaleDateString('en-IN')}</td>
+          <td><strong>${esc(s.staff_id || '—')}</strong><br><small>${esc(s.full_name || '')}</small></td>
+          <td>${esc(s.email)}</td>
+          <td><span class="tier-badge ${s.role === 'staff' ? 'tier-normal' : 'tier-vip'}">${esc(s.role)}</span></td>
+          <td><span class="pay-chip ${s.is_active === false ? 'pay-pending' : 'pay-paid'}">${s.is_active === false ? 'Disabled' : 'Active'}</span></td>
+          <td style="font-size:.76rem">${s.last_login_at ? new Date(s.last_login_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'short', timeStyle: 'short' }) + ' IST' : 'Never'}</td>
+          <td style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" class="btn btn-outline btn-sm" data-st-reset="${esc(s.user_id)}" style="color:var(--emerald);border-color:var(--line)">Reset PW</button>
+            ${s.role !== 'owner' ? `<button type="button" class="btn ${s.is_active === false ? 'btn-emerald' : 'btn-danger'} btn-sm" data-st-toggle="${esc(s.user_id)}" data-cur="${s.is_active !== false}">${s.is_active === false ? 'Enable' : 'Disable'}</button>` : ''}
+          </td>
         </tr>
-      `).join('') || '<tr><td colspan="3" style="color:var(--muted)">No staff records loaded.</td></tr>';
+      `).join('') || '<tr><td colspan="6" style="color:var(--muted)">Owner/Developer access required to view staff accounts.</td></tr>';
     }
+  }
+
+  function renderFilteredOwnerAudit() {
+    const body = $('ownerAuditBody');
+    if (!body) return;
+    const logs = Array.isArray(ctx().state.auditLogs) ? ctx().state.auditLogs : [];
+    const who = $('audStaffFilter')?.value || '';
+    const dt = $('audDateFilter')?.value || '';
+    const ent = $('audEntityFilter')?.value || '';
+    const alertsOnly = Boolean($('audAlertsOnly')?.checked);
+    const filtered = logs.filter((l) => {
+      if (who && l.actor_email !== who) return false;
+      if (dt && istDateOf(l.created_at) !== dt) return false;
+      if (ent && l.entity !== ent) return false;
+      if (alertsOnly && !l.is_alert) return false;
+      return true;
+    });
+    body.innerHTML = filtered.map((l) => `
+      <tr>
+        <td style="white-space:nowrap;font-size:.76rem">${esc(l.created_at_ist || l.created_at)}</td>
+        <td><strong>${esc(l.actor_staff_id || l.actor_email)}</strong><br><small>${esc(l.actor_role)}</small></td>
+        <td><span class="stat-chip" style="${l.is_alert ? 'background:#fef2f2;border-color:#fca5a5;color:#991b1b' : ''}">${esc(l.action)}</span><br><small>${esc(l.entity)}</small></td>
+        <td>
+          <div>${esc(l.summary)}</div>
+          <details style="margin-top:4px;font-size:.72rem;color:var(--muted)">
+            <summary style="cursor:pointer">View old → new value</summary>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px">
+              <pre style="white-space:pre-wrap;background:#fef2f2;padding:6px;border-radius:4px;max-height:140px;overflow:auto">${esc(l.old_value ? JSON.stringify(l.old_value, null, 2) : 'null')}</pre>
+              <pre style="white-space:pre-wrap;background:#ecfdf5;padding:6px;border-radius:4px;max-height:140px;overflow:auto">${esc(l.new_value ? JSON.stringify(l.new_value, null, 2) : 'null')}</pre>
+            </div>
+          </details>
+        </td>
+      </tr>
+    `).join('') || '<tr><td colspan="4" style="text-align:center;color:var(--muted)">No matching audit records.</td></tr>';
   }
 
   /* -------------------------------------------------------------------------
@@ -581,6 +709,56 @@
         ctx().toast('GST Invoice saved to cloud!');
       } catch (err) { ctx().toast(err.message, true); }
     });
+    ['audStaffFilter', 'audDateFilter', 'audEntityFilter', 'audAlertsOnly'].forEach((id) => {
+      $(id)?.addEventListener('change', renderFilteredOwnerAudit);
+    });
+
+    $('createStaffForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await ctx().api('/api/admin/staff', {
+          method: 'POST',
+          body: JSON.stringify({
+            fullName: $('stFullName').value.trim(),
+            staffId: $('stStaffId').value.trim(),
+            role: $('stRole').value,
+            email: $('stEmail').value.trim(),
+            password: $('stPassword').value
+          })
+        });
+        $('createStaffForm').reset();
+        await ctx().loadOverview();
+        ctx().toast('Staff account created! Share only their Staff ID & password privately.');
+      } catch (err) { ctx().toast(err.message, true); }
+    });
+
+    $('staffBody')?.addEventListener('click', async (e) => {
+      const rst = e.target.closest('[data-st-reset]');
+      if (rst) {
+        const pw = prompt('Enter new password (min 8 characters):');
+        if (!pw || pw.length < 8) return;
+        try {
+          await ctx().api(`/api/admin/staff/${encodeURIComponent(rst.dataset.stReset)}`, {
+            method: 'PATCH', body: JSON.stringify({ newPassword: pw })
+          });
+          ctx().toast('Staff password reset successfully!');
+        } catch (err) { ctx().toast(err.message, true); }
+        return;
+      }
+      const tog = e.target.closest('[data-st-toggle]');
+      if (tog) {
+        const active = tog.dataset.cur !== 'true';
+        if (!confirm(`${active ? 'Enable' : 'Disable'} this staff account?`)) return;
+        try {
+          await ctx().api(`/api/admin/staff/${encodeURIComponent(tog.dataset.stToggle)}`, {
+            method: 'PATCH', body: JSON.stringify({ isActive: active })
+          });
+          await ctx().loadOverview();
+          ctx().toast(active ? 'Staff account enabled!' : 'Staff account disabled & blocked!');
+        } catch (err) { ctx().toast(err.message, true); }
+      }
+    });
+
     $('savedBillsBody')?.addEventListener('click', async (e) => {
       const del = e.target.closest('[data-bill-del]');
       if (del && confirm('Delete saved invoice?')) {

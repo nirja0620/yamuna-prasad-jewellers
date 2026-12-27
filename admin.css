@@ -206,7 +206,7 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 @media print {
   body { background: #fff !important; }
   .topbar, .kpi-grid, .tabs, .toast, .no-print, #loginScreen, #schemaV2Banner,
-  #panel-rates, #panel-bookings, #panel-catalogue, #panel-ledger, #panel-settings { display: none !important; }
+  #panel-owner, #panel-rates, #panel-bookings, #panel-catalogue, #panel-ledger, #panel-settings { display: none !important; }
   .main-content, .container { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
   .panel.active { display: block !important; }
   .printable-bill { border: none !important; box-shadow: none !important; padding: 0 !important; }

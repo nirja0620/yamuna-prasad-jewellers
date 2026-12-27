@@ -16,6 +16,51 @@
     : '';
   const apiUrl = (p) => (typeof p === 'string' && p.startsWith('/api/') ? `${API_BASE}${p}` : p);
 
+  // Privacy-friendly visitor analytics (zero cookies, zero IPs, zero PII!)
+  function getAnonSession() {
+    try {
+      let s = sessionStorage.getItem('ypkk_sid');
+      if (!s) {
+        s = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+        sessionStorage.setItem('ypkk_sid', s);
+      }
+      return s;
+    } catch { return ''; }
+  }
+  function trackEvent(eventType) {
+    try {
+      const w = window.innerWidth;
+      const deviceType = w < 680 ? 'mobile' : w < 1024 ? 'tablet' : 'desktop';
+      let referrerHost = 'direct';
+      if (document.referrer) {
+        try {
+          const h = new URL(document.referrer).hostname.toLowerCase();
+          if (h && h !== location.hostname) referrerHost = h;
+        } catch {}
+      }
+      fetch(apiUrl('/api/analytics/event'), {
+        method: 'POST',
+        keepalive: true,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          eventType,
+          pagePath: location.pathname.slice(0, 120) || '/',
+          deviceType,
+          referrerHost,
+          sessionHash: getAnonSession()
+        })
+      }).catch(() => {});
+    } catch {}
+  }
+  setTimeout(() => trackEvent('page_view'), 600);
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-open-booking]')) trackEvent('booking_open');
+    else if (e.target.closest('#openRateModalBtn, #mqbRatesBtn')) trackEvent('rate_view');
+    else if (e.target.closest('a[href*="wa.me"]')) trackEvent('whatsapp_click');
+    else if (e.target.closest('[data-open-item]')) trackEvent('product_view');
+    else if (e.target.closest('[data-calc-tab]')) trackEvent('calc_use');
+  });
+
   const FALLBACK_RATES = {
     gold24: 7850,
     gold22: 7195,

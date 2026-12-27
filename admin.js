@@ -78,14 +78,17 @@
     $('loginError').textContent = '';
     try {
       if (authMode === 'supabase' && sbClient) {
-        const email = $('adminEmail').value.trim();
+        const rawId = $('adminEmail').value.trim();
+        const email = rawId.includes('@') ? rawId.toLowerCase() : `${rawId.toLowerCase().replace(/[^a-z0-9_-]/g, '')}@staff.ypkk.local`;
         const password = $('adminPassword').value;
         const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
         if (error) throw new Error(error.message);
         token = data.session?.access_token || '';
+        // Record staff login timestamp in public.staff_logins
+        await api('/api/admin/record-login', { method: 'POST' }).catch(() => {});
         await loadOverview();
         showDashboard();
-        toast('Signed in with Supabase Auth + Row-Level Security!');
+        toast('Signed in with individual Supabase account + RLS!');
       } else {
         const data = await api('/api/admin/login', {
           method: 'POST',
@@ -149,9 +152,15 @@
 
     renderBookings();
     renderCatalogue();
+    const priv = Boolean(state.privileged);
+    document.querySelectorAll('.priv-only').forEach((el) => { el.hidden = !priv; });
     if ($('schemaV2Banner')) $('schemaV2Banner').hidden = state.schemaV2Ready !== false;
     if (state.admin?.email && $('modePill')) {
-      $('modePill').textContent = `● ${state.admin.role || 'admin'}: ${state.admin.email}`;
+      const idLbl = state.admin.staffId ? `${state.admin.staffId} · ` : '';
+      $('modePill').textContent = `● ${String(state.admin.role || 'staff').toUpperCase()}: ${idLbl}${state.admin.email}`;
+    }
+    if ($('ratesForm')) {
+      $('ratesForm').querySelectorAll('input,button[type="submit"]').forEach((el) => { el.disabled = !priv; });
     }
     if (typeof window.ypkkRenderModules === 'function') window.ypkkRenderModules();
   }
