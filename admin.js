@@ -13,7 +13,7 @@
     ? 'https://ovhlhegwufgbgslfravh.supabase.co/functions/v1/ypkk-api'
     : '';
   const apiUrl = (p) => (typeof p === 'string' && p.startsWith('/api/') ? `${API_BASE}${p}` : p);
-  let authMode = 'legacy';
+  let authMode = 'supabase';
   let sbClient = null;
   let token = sessionStorage.getItem(TOKEN_KEY) || '';
   let bookingFilter = 'all';
