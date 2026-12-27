@@ -62,12 +62,14 @@
 
   function logout() {
     if (sbClient) {
-      sbClient.auth.signOut().catch(() => {});
+      // scope: 'local' logs out ONLY this tab, keeping other tabs (e.g. Owner tab) signed in
+      sbClient.auth.signOut({ scope: 'local' }).catch(() => {});
     } else if (token) {
       fetch(apiUrl('/api/admin/logout'), { method: 'POST', credentials: API_BASE ? 'omit' : 'same-origin' }).catch(() => {});
     }
     token = '';
     sessionStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem('ypkk_tab_auth');
     $('dashboard').hidden = true;
     $('loginScreen').hidden = false;
     $('adminPassword').value = '';
@@ -736,8 +738,20 @@
       const cfg = await (await fetch(apiUrl('/api/config'), { cache: 'no-store' })).json();
       authMode = cfg.authMode || 'legacy';
       if (authMode === 'supabase' && cfg.supabaseUrl && cfg.supabaseAnonKey && window.supabase?.createClient) {
+        // Clear any legacy shared localStorage Supabase session so new tabs ALWAYS ask for login
+        try {
+          Object.keys(localStorage).forEach((k) => {
+            if (/^sb-.*-auth-token$/i.test(k)) localStorage.removeItem(k);
+          });
+        } catch {}
+        // Per-tab isolated sessionStorage: Owner & Staff can stay logged in side-by-side in separate tabs!
         sbClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
-          auth: { persistSession: true, autoRefreshToken: true }
+          auth: {
+            persistSession: true,
+            autoRefreshToken: true,
+            storage: window.sessionStorage,
+            storageKey: 'ypkk_tab_auth'
+          }
         });
         $('emailFieldWrap').hidden = false;
         $('adminEmail').required = true;
