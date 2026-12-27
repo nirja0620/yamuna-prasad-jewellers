@@ -165,13 +165,14 @@
 
           <div id="ownBillPayBreakup" class="bill-summary-chips" style="margin-bottom:16px"></div>
 
-          <h3 style="font-family:var(--font-display);font-size:1.35rem;color:var(--emerald);margin:10px 0 8px">Staff-Wise Sales Leaderboard</h3>
-          <div class="table-wrap" style="margin-bottom:18px">
+          <h3 style="font-family:var(--font-display);font-size:1.35rem;color:var(--emerald);margin:10px 0 8px">Staff-Wise Sales Leaderboard <small style="font-family:var(--font-sans);font-size:.76rem;color:var(--muted);font-weight:500">(Click “View Bills” to see exactly what &amp; when each staff billed)</small></h3>
+          <div class="table-wrap" style="margin-bottom:10px">
             <table class="data-table">
-              <thead><tr><th>Staff ID / Name</th><th>Bills Cut</th><th>Net Wt (g)</th><th>Total Billing</th><th>Collected</th><th>Pending Balance</th><th>Avg Bill</th></tr></thead>
+              <thead><tr><th>Staff ID / Name</th><th>Bills Cut</th><th>Net Wt (g)</th><th>Total Billing</th><th>Collected</th><th>Pending Balance</th><th>Avg Bill</th><th>Details</th></tr></thead>
               <tbody id="ownStaffSalesBody"></tbody>
             </table>
           </div>
+          <div id="ownStaffDetailPanel" class="staff-detail-panel" hidden></div>
 
           <h3 style="font-family:var(--font-display);font-size:1.35rem;color:var(--emerald);margin:10px 0 8px">Detailed Bills Register (Who Cut Which Bill)</h3>
           <div class="table-wrap">
@@ -707,6 +708,40 @@
 
       <!-- TAB 6: PRO JEWELLERY GST BILLING (Staff + Owner/Dev!) -->
       <section class="panel" id="panel-billing">
+        <!-- Live Role-Aware Billing Summary Card (Staff sees OWN totals & bills; Owner sees ALL staff totals!) -->
+        <div class="panel-card no-print" style="margin-bottom:18px;border-color:var(--gold)">
+          <div class="panel-head" style="margin-bottom:12px">
+            <div>
+              <h2 id="billTabSummaryTitle" style="font-size:1.55rem">Billing Sales Summary</h2>
+              <p class="panel-sub" id="billTabSummarySub" style="margin-bottom:0">Total bills cut &amp; total sales amount — updates live as every bill is saved.</p>
+            </div>
+            <div class="period-pills" id="billPeriodPills">
+              <button type="button" class="b-pill active" data-bp="all">All Time</button>
+              <button type="button" class="b-pill" data-bp="today">Today</button>
+              <button type="button" class="b-pill" data-bp="month">This Month</button>
+              <select id="billStaffFilter" class="priv-only" aria-label="Filter billing summary by staff" style="padding:5px 10px;border:1px solid var(--line);border-radius:999px;background:var(--paper);font-size:.74rem"><option value="">All Staff</option></select>
+            </div>
+          </div>
+          <section class="kpi-grid kpi-grid--3" style="margin-bottom:10px">
+            <div class="kpi-card kpi-card--accent">
+              <span class="kpi-label" id="btKpiTodayLbl">Today's Sales</span>
+              <strong class="kpi-val" id="btKpiTodayVal">₹0</strong>
+              <span class="kpi-sub" id="btKpiTodayCnt">0 bills cut today</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label" id="btKpiTotalLbl">Total Sales (Filtered)</span>
+              <strong class="kpi-val" id="btKpiTotalVal">₹0</strong>
+              <span class="kpi-sub" id="btKpiTotalCnt">0 bills · 0.00 g net wt</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Collected / Pending Balance</span>
+              <strong class="kpi-val" id="btKpiCollectedVal">₹0</strong>
+              <span class="kpi-sub" id="btKpiPendingVal">Pending: ₹0</span>
+            </div>
+          </section>
+          <div id="btStaffBreakdownBar" class="bill-summary-chips"></div>
+        </div>
+
         <div class="panel-card no-print" style="margin-bottom:20px">
           <div class="panel-head">
             <div>
@@ -887,7 +922,7 @@
           </div>
           <div class="table-wrap">
             <table class="data-table">
-              <thead><tr><th>Invoice / Type</th><th>Date</th><th>Customer</th><th>Billed By (Staff)</th><th>Items / Wt</th><th>Taxable + GST</th><th>Grand Total</th><th>Paid / Balance</th><th>Actions</th></tr></thead>
+              <thead><tr><th>Invoice / Type</th><th>Date &amp; Time (IST)</th><th>Customer</th><th>Billed By (Staff)</th><th>Items Added / Wt</th><th>Taxable + GST</th><th>Grand Total</th><th>Paid / Balance</th><th>Actions</th></tr></thead>
               <tbody id="savedBillsBody"></tbody>
             </table>
           </div>

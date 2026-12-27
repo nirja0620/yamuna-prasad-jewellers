@@ -27,6 +27,58 @@
 
   let billRows = [];
   let exRows = [];
+  let billPeriod = 'all'; // 'all' | 'today' | 'month'
+  let selectedOwnerStaff = '';
+
+  function formatIstDateTime(ts) {
+    if (!ts) return '—';
+    try {
+      return new Date(ts).toLocaleString('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        day: '2-digit', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', hour12: true
+      }) + ' IST';
+    } catch { return String(ts).slice(0, 16); }
+  }
+
+  function renderBillItemsMini(inv) {
+    const items = Array.isArray(inv.items) ? inv.items : [];
+    const wt = Number(inv.total_net_wt || items.reduce((a, it) => a + Number(it.netWt ?? it.wt ?? 0), 0));
+    if (items.length === 0) return `0 pc · ${wt.toFixed(2)} g`;
+    const listHtml = items.map((it) => {
+      const iWt = Number(it.netWt ?? it.wt ?? 0).toFixed(2);
+      const iTax = Number(it.taxable ?? ((Number(it.metal) || 0) + (Number(it.making) || 0) + (Number(it.stone) || 0)));
+      return `<li><strong>${esc(it.desc || 'Item')}</strong> · ${esc(it.purity || '')} · ${iWt}g${it.huid ? ` · HUID:${esc(it.huid)}` : ''} · <strong>${inr(iTax)}</strong></li>`;
+    }).join('');
+    return `
+      <details class="bill-items-mini">
+        <summary>${items.length} pc · ${wt.toFixed(2)} g (view items)</summary>
+        <ul>${listHtml}</ul>
+      </details>
+    `;
+  }
+
+  function paymentModeSum(rows) {
+    const modes = { cash: 0, upi: 0, card: 0, bank: 0, advance: 0 };
+    rows.forEach((b) => {
+      const sp = b.payment_split && typeof b.payment_split === 'object' ? b.payment_split : {};
+      if (Object.values(sp).some((v) => Number(v) > 0)) {
+        modes.cash += Number(sp.cash || 0);
+        modes.upi += Number(sp.upi || 0);
+        modes.card += Number(sp.card || 0);
+        modes.bank += Number(sp.bank || 0);
+        modes.advance += Number(sp.advance || 0);
+      } else {
+        const m = String(b.payment_mode || '').toLowerCase();
+        const amt = Number(b.amount_paid || 0);
+        if (m.includes('upi')) modes.upi += amt;
+        else if (m.includes('card')) modes.card += amt;
+        else if (m.includes('bank') || m.includes('neft') || m.includes('rtgs')) modes.bank += amt;
+        else modes.cash += amt;
+      }
+    });
+    return modes;
+  }
 
   const PURITY_OPTS = [
     { key: '24k', label: '24K (999)', factor: 1, src: 'gold24' },
@@ -68,10 +120,17 @@
 
   function nextInvoiceNumber(type = 'tax_invoice') {
     const s = ctx().state.settings || {};
+    const admin = ctx().state.admin || {};
+    const priv = Boolean(ctx().state.privileged);
     const invs = Array.isArray(ctx().state.invoices) ? ctx().state.invoices : [];
     const basePref = type === 'estimate' ? 'EST' : type === 'advance' ? 'ADV' : (s.invoicePrefix || 'YPKK');
     const yr = new Date().getFullYear();
     const count = invs.filter((x) => (x.bill_type || 'tax_invoice') === type).length + 1;
+    // Counter-scoped numbering for staff so RLS-isolated staff accounts never collide
+    if (!priv && admin.staffId) {
+      const tag = String(admin.staffId).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+      return `${basePref}-${yr}-${tag}-${String(count).padStart(3, '0')}`;
+    }
     return `${basePref}-${yr}-${String(count).padStart(3, '0')}`;
   }
 
@@ -484,47 +543,99 @@
       ].map((t) => `<span class="stat-chip">${t}</span>`).join('');
     }
 
-    // Staff-Wise Sales Leaderboard
+    // Staff-Wise Sales Leaderboard (click "View Bills" to inspect exact bills & items!)
     const byStaff = {};
     rows.forEach((b) => {
       const key = b.billed_by_staff_id || b.created_by || 'UNKNOWN';
-      if (!byStaff[key]) byStaff[key] = { key, name: b.billed_by_name || b.billed_by_email || '', count: 0, wt: 0, sales: 0, paid: 0, bal: 0 };
+      if (!byStaff[key]) byStaff[key] = { key, name: b.billed_by_name || b.billed_by_email || '', count: 0, wt: 0, sales: 0, paid: 0, bal: 0, bills: [] };
       const wt = Number(b.total_net_wt || (Array.isArray(b.items) ? b.items.reduce((a, it) => a + Number(it.netWt ?? it.wt ?? 0), 0) : 0));
       byStaff[key].count += 1;
       byStaff[key].wt += wt;
       byStaff[key].sales += Number(b.grand_total || 0);
       byStaff[key].paid += Number(b.amount_paid || 0);
       byStaff[key].bal += Number(b.balance_due || 0);
+      byStaff[key].bills.push(b);
     });
     const leaders = Object.values(byStaff).sort((a, b) => b.sales - a.sales);
     if ($('ownStaffSalesBody')) {
       $('ownStaffSalesBody').innerHTML = leaders.map((l) => `
-        <tr>
+        <tr style="${selectedOwnerStaff === l.key ? 'background:#fdf9ee' : ''}">
           <td><strong>${esc(l.key)}</strong>${l.name ? `<br><small>${esc(l.name)}</small>` : ''}</td>
-          <td><strong>${l.count}</strong></td>
+          <td><strong>${l.count}</strong> bill${l.count === 1 ? '' : 's'}</td>
           <td>${l.wt.toFixed(2)} g</td>
           <td><strong>${inr(l.sales)}</strong></td>
           <td style="color:#065f46">${inr(l.paid)}</td>
           <td style="color:${l.bal > 0 ? '#b42318' : 'var(--muted)'}">${inr(l.bal)}</td>
           <td>${inr(l.sales / l.count)}</td>
+          <td><button type="button" class="btn ${selectedOwnerStaff === l.key ? 'btn-emerald' : 'btn-outline'} btn-sm" data-own-staff-detail="${esc(l.key)}">${selectedOwnerStaff === l.key ? 'Hide ▴' : 'View Bills ▾'}</button></td>
         </tr>
-      `).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted)">No bills match the selected filters yet.</td></tr>';
+      `).join('') || '<tr><td colspan="8" style="text-align:center;color:var(--muted)">No bills match the selected filters yet.</td></tr>';
+    }
+
+    // Expandable Staff Detail Breakdown Panel
+    const detPanel = $('ownStaffDetailPanel');
+    if (detPanel) {
+      const target = selectedOwnerStaff ? byStaff[selectedOwnerStaff] : null;
+      if (!target) {
+        detPanel.hidden = true;
+        detPanel.innerHTML = '';
+      } else {
+        const stToday = target.bills.filter((b) => String(b.invoice_date || '').slice(0, 10) === todayIst);
+        const stTodayVal = stToday.reduce((s, b) => s + Number(b.grand_total || 0), 0);
+        const m = paymentModeSum(target.bills);
+        const tLbl = { tax_invoice: 'TAX INV', estimate: 'ESTIMATE', advance: 'ADVANCE' };
+        detPanel.hidden = false;
+        detPanel.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+            <div>
+              <strong style="font-size:1.05rem;color:var(--emerald)">👤 ${esc(target.key)} ${target.name ? `· ${esc(target.name)}` : ''}</strong>
+              <div style="font-size:.78rem;color:var(--muted)">Today: <strong>${stToday.length} bill${stToday.length === 1 ? '' : 's'} (${inr(stTodayVal)})</strong> · Filtered Total: <strong>${target.count} bill${target.count === 1 ? '' : 's'} (${inr(target.sales)})</strong></div>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" id="closeStaffDetailBtn" style="color:var(--emerald);border-color:var(--line)">Close ×</button>
+          </div>
+          <div class="bill-summary-chips" style="margin-bottom:10px">
+            <span class="stat-chip">Cash: <strong>${inr(m.cash)}</strong></span>
+            <span class="stat-chip">UPI: <strong>${inr(m.upi)}</strong></span>
+            <span class="stat-chip">Card: <strong>${inr(m.card)}</strong></span>
+            <span class="stat-chip">Bank: <strong>${inr(m.bank)}</strong></span>
+            <span class="stat-chip">Net Wt: <strong>${target.wt.toFixed(2)} g</strong></span>
+            <span class="stat-chip">Collected: <strong style="color:#065f46">${inr(target.paid)}</strong></span>
+            <span class="stat-chip">Pending: <strong style="color:${target.bal > 0 ? '#b42318' : '#065f46'}">${inr(target.bal)}</strong></span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" style="background:#fff">
+              <thead><tr><th>Invoice / Type</th><th>Date &amp; Time (IST)</th><th>Customer</th><th>Items Added (Exact Breakdown)</th><th>Payment</th><th>Total / Bal</th><th>Print</th></tr></thead>
+              <tbody>
+                ${target.bills.map((b) => `
+                  <tr>
+                    <td><strong>${esc(b.invoice_no)}</strong><br><span class="tier-badge tier-normal">${tLbl[b.bill_type] || 'TAX INV'}</span></td>
+                    <td style="font-size:.75rem;white-space:nowrap">${esc(formatIstDateTime(b.created_at || b.invoice_date))}</td>
+                    <td>${esc(b.customer_name)}<br><small>${esc(b.customer_phone)}</small></td>
+                    <td style="min-width:220px">${renderBillItemsMini(b)}</td>
+                    <td style="font-size:.74rem">${esc(b.payment_mode || '—')}</td>
+                    <td><strong>${inr(b.grand_total)}</strong><br><small style="color:${Number(b.balance_due) > 0 ? '#b42318' : '#065f46'}">Bal: ${inr(b.balance_due)}</small></td>
+                    <td><button type="button" class="btn btn-outline btn-sm" data-own-reprint="${esc(b.id)}">View/Print</button></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
     }
 
     // Detailed Bills Register
     if ($('ownBillsBody')) {
       const typeLbl = { tax_invoice: 'TAX INV', estimate: 'ESTIMATE', advance: 'ADVANCE' };
       $('ownBillsBody').innerHTML = rows.map((b) => {
-        const cnt = Array.isArray(b.items) ? b.items.length : 0;
-        const wt = Number(b.total_net_wt || 0);
         const gst = Number(b.cgst_amount || 0) + Number(b.sgst_amount || 0) + Number(b.igst_amount || 0);
         return `
           <tr>
             <td><strong>${esc(b.invoice_no)}</strong><br><span class="tier-badge tier-normal">${typeLbl[b.bill_type] || 'TAX INV'}</span></td>
-            <td>${esc(b.invoice_date)}</td>
+            <td style="font-size:.75rem;white-space:nowrap">${esc(formatIstDateTime(b.created_at || b.invoice_date))}</td>
             <td>${esc(b.customer_name)}<br><small>${esc(b.customer_phone)}</small></td>
             <td><strong>${esc(b.billed_by_staff_id || b.created_by || '—')}</strong>${b.salesperson ? `<br><small>Sales: ${esc(b.salesperson)}</small>` : ''}</td>
-            <td>${cnt} pc · ${wt.toFixed(2)} g</td>
+            <td style="min-width:190px">${renderBillItemsMini(b)}</td>
             <td>${inr(b.taxable_value)}</td>
             <td>${inr(gst)}</td>
             <td>${b.exchange_credit > 0 ? inr(b.exchange_credit) : '—'}</td>
@@ -863,17 +974,93 @@
       $('pbTerms').textContent = s.billTerms || 'Terms: Goods once sold can be exchanged as per showroom policy with original bill & HUID intact. GST rates are CA-configurable. Subject to Motihari jurisdiction.';
     }
 
-    // Saved Bills Register (in Billing tab)
-    const invoices = Array.isArray(ctx().state.invoices) ? ctx().state.invoices : [];
+    // Role-Aware Billing Summary Card + Saved Bills Register (in Billing tab)
+    const allInvoices = Array.isArray(ctx().state.invoices) ? ctx().state.invoices : [];
+    const priv = Boolean(ctx().state.privileged);
+    const curUser = ctx().state.admin || {};
+    const todayIst = istDateOf(Date.now());
+    const monthPrefix = todayIst.slice(0, 7);
+
+    // Extra defence-in-depth alongside Postgres RLS: staff sees only own bills
+    const scopedInvoices = priv
+      ? allInvoices
+      : allInvoices.filter((b) => (b.billed_by_user_id && b.billed_by_user_id === curUser.userId) || (b.billed_by_staff_id && b.billed_by_staff_id === curUser.staffId) || (b.billed_by_email && b.billed_by_email === curUser.email));
+
+    if ($('billStaffFilter') && priv) {
+      const curSf = $('billStaffFilter').value;
+      const actors = Array.from(new Set(scopedInvoices.map((b) => b.billed_by_staff_id || b.created_by).filter(Boolean)));
+      $('billStaffFilter').innerHTML = `<option value="">All Staff (${actors.length})</option>` +
+        actors.map((id) => `<option value="${esc(id)}" ${curSf === id ? 'selected' : ''}>${esc(id)}</option>`).join('');
+    }
+    const staffFilterVal = priv ? ($('billStaffFilter')?.value || '') : '';
+    const periodRows = scopedInvoices.filter((b) => {
+      const dt = String(b.invoice_date || '').slice(0, 10);
+      if (billPeriod === 'today' && dt !== todayIst) return false;
+      if (billPeriod === 'month' && !dt.startsWith(monthPrefix)) return false;
+      if (staffFilterVal && (b.billed_by_staff_id || b.created_by || '') !== staffFilterVal) return false;
+      return true;
+    });
+
+    const todayScoped = scopedInvoices.filter((b) => String(b.invoice_date || '').slice(0, 10) === todayIst && (!staffFilterVal || (b.billed_by_staff_id || b.created_by || '') === staffFilterVal));
+    const todayAmt = todayScoped.reduce((a, b) => a + Number(b.grand_total || 0), 0);
+    const totalAmt = periodRows.reduce((a, b) => a + Number(b.grand_total || 0), 0);
+    const totalPaidAmt = periodRows.reduce((a, b) => a + Number(b.amount_paid || 0), 0);
+    const totalBalAmt = periodRows.reduce((a, b) => a + Number(b.balance_due || 0), 0);
+    const totalNetWt = periodRows.reduce((a, b) => a + Number(b.total_net_wt || (Array.isArray(b.items) ? b.items.reduce((x, it) => x + Number(it.netWt ?? it.wt ?? 0), 0) : 0)), 0);
+
+    if ($('billTabSummaryTitle')) {
+      $('billTabSummaryTitle').textContent = priv
+        ? 'Showroom Total Billing Summary (All Staff)'
+        : `My Billing Summary — ${curUser.staffId || curUser.fullName || 'Staff'}`;
+    }
+    if ($('billTabSummarySub')) {
+      $('billTabSummarySub').textContent = priv
+        ? 'Total bills cut by all staff & showroom total sales. Select any staff or period below.'
+        : 'Aapne jitne bills kate hain aur total kitne ki sale ki hai — sirf aapke bills yahan dikhte hain (RLS secured).';
+    }
+    if ($('btKpiTodayLbl')) $('btKpiTodayLbl').textContent = priv ? "Today's Total Sales" : "My Today's Sales";
+    if ($('btKpiTodayVal')) $('btKpiTodayVal').textContent = inr(todayAmt);
+    if ($('btKpiTodayCnt')) $('btKpiTodayCnt').textContent = `${todayScoped.length} bill${todayScoped.length === 1 ? '' : 's'} cut today`;
+    const pLbl = billPeriod === 'today' ? 'Today' : billPeriod === 'month' ? 'This Month' : 'All Time';
+    if ($('btKpiTotalLbl')) $('btKpiTotalLbl').textContent = priv ? `Total Sales (${pLbl})` : `My Total Sales (${pLbl})`;
+    if ($('btKpiTotalVal')) $('btKpiTotalVal').textContent = inr(totalAmt);
+    if ($('btKpiTotalCnt')) $('btKpiTotalCnt').textContent = `${periodRows.length} bill${periodRows.length === 1 ? '' : 's'} · ${totalNetWt.toFixed(2)} g net wt`;
+    if ($('btKpiCollectedVal')) $('btKpiCollectedVal').textContent = inr(totalPaidAmt);
+    if ($('btKpiPendingVal')) $('btKpiPendingVal').textContent = `Pending / Udhaar: ${inr(totalBalAmt)}`;
+
+    if ($('btStaffBreakdownBar')) {
+      if (priv) {
+        const stMap = {};
+        periodRows.forEach((b) => {
+          const k = b.billed_by_staff_id || b.created_by || 'STAFF';
+          if (!stMap[k]) stMap[k] = { cnt: 0, sum: 0 };
+          stMap[k].cnt += 1;
+          stMap[k].sum += Number(b.grand_total || 0);
+        });
+        $('btStaffBreakdownBar').innerHTML = Object.entries(stMap)
+          .sort((a, b) => b[1].sum - a[1].sum)
+          .map(([k, v]) => `<span class="stat-chip">👤 ${esc(k)}: <strong>${v.cnt} bill${v.cnt === 1 ? '' : 's'}</strong> · ${inr(v.sum)}</span>`).join('') ||
+          '<span class="stat-chip">No bills in this period yet.</span>';
+      } else {
+        const pm = paymentModeSum(periodRows);
+        $('btStaffBreakdownBar').innerHTML = [
+          `Cash: <strong>${inr(pm.cash)}</strong>`,
+          `UPI: <strong>${inr(pm.upi)}</strong>`,
+          `Card: <strong>${inr(pm.card)}</strong>`,
+          `Bank: <strong>${inr(pm.bank)}</strong>`
+        ].map((t) => `<span class="stat-chip">${t}</span>`).join('');
+      }
+    }
+
     const bq = ($('billSearch')?.value || '').trim().toLowerCase();
-    const filteredInvs = invoices.filter((b) => !bq || `${b.invoice_no} ${b.customer_name} ${b.customer_phone} ${b.billed_by_staff_id} ${b.created_by} ${b.salesperson}`.toLowerCase().includes(bq));
+    const filteredInvs = periodRows.filter((b) => !bq || `${b.invoice_no} ${b.customer_name} ${b.customer_phone} ${b.billed_by_staff_id} ${b.created_by} ${b.salesperson}`.toLowerCase().includes(bq));
     if ($('savedBillsSummary')) {
-      const sum = invoices.reduce((a, b) => a + Number(b.grand_total || 0), 0);
-      $('savedBillsSummary').textContent = `${invoices.length} saved bill${invoices.length === 1 ? '' : 's'} · Total value ${inr(sum)} · Every bill stamped with Staff ID.`;
+      $('savedBillsSummary').textContent = priv
+        ? `Showing ${filteredInvs.length} bill${filteredInvs.length === 1 ? '' : 's'} · Total ${inr(totalAmt)} · Expand any row to see items added.`
+        : `Showing ${filteredInvs.length} of your bill${filteredInvs.length === 1 ? '' : 's'} · Your Total ${inr(totalAmt)} · Expand any row to see items.`;
     }
     if ($('savedBillsBody')) {
       $('savedBillsEmpty').hidden = filteredInvs.length > 0;
-      const priv = Boolean(ctx().state.privileged);
       const tLbl = { tax_invoice: 'TAX INV', estimate: 'ESTIMATE', advance: 'ADVANCE' };
       $('savedBillsBody').innerHTML = filteredInvs.map((b) => {
         const cnt = Array.isArray(b.items) ? b.items.length : 0;
@@ -882,10 +1069,10 @@
         return `
           <tr>
             <td><strong>${esc(b.invoice_no)}</strong><br><span class="tier-badge tier-normal">${tLbl[b.bill_type] || 'TAX INV'}</span></td>
-            <td>${esc(b.invoice_date)}</td>
+            <td style="font-size:.75rem;white-space:nowrap">${esc(formatIstDateTime(b.created_at || b.invoice_date))}</td>
             <td>${esc(b.customer_name)}<br><small>${esc(b.customer_phone)}</small></td>
             <td><strong>${esc(b.billed_by_staff_id || b.created_by || '—')}</strong>${b.salesperson ? `<br><small>${esc(b.salesperson)}</small>` : ''}</td>
-            <td>${cnt} pc · ${Number(b.total_net_wt || 0).toFixed(2)} g</td>
+            <td style="min-width:190px">${renderBillItemsMini(b)}</td>
             <td>${inr(b.taxable_value)}<br><small>GST: ${inr(gst)}</small></td>
             <td><strong>${inr(b.grand_total)}</strong></td>
             <td>Paid: ${inr(b.amount_paid)}<br><small style="color:${Number(b.balance_due) > 0 ? '#b42318' : '#065f46'}">Bal: ${inr(b.balance_due)}</small></td>
@@ -1348,12 +1535,39 @@
       $(id)?.addEventListener('change', renderOwnerBillingReport);
     });
     $('exportSalesCsvBtn')?.addEventListener('click', exportOwnerSalesCsv);
+    $('ownStaffSalesBody')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-own-staff-detail]');
+      if (!btn) return;
+      const k = btn.dataset.ownStaffDetail;
+      selectedOwnerStaff = selectedOwnerStaff === k ? '' : k;
+      renderOwnerBillingReport();
+      if (selectedOwnerStaff) $('ownStaffDetailPanel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+    $('ownStaffDetailPanel')?.addEventListener('click', (e) => {
+      if (e.target.closest('#closeStaffDetailBtn')) {
+        selectedOwnerStaff = '';
+        renderOwnerBillingReport();
+        return;
+      }
+      const rp = e.target.closest('[data-own-reprint]');
+      if (!rp) return;
+      const inv = (ctx().state.invoices || []).find((x) => x.id === rp.dataset.ownReprint);
+      loadBillIntoBuilder(inv);
+    });
     $('ownBillsBody')?.addEventListener('click', (e) => {
       const rp = e.target.closest('[data-own-reprint]');
       if (!rp) return;
       const inv = (ctx().state.invoices || []).find((x) => x.id === rp.dataset.ownReprint);
       loadBillIntoBuilder(inv);
     });
+    document.querySelectorAll('#billPeriodPills .b-pill').forEach((p) => {
+      p.addEventListener('click', () => {
+        billPeriod = p.dataset.bp || 'all';
+        document.querySelectorAll('#billPeriodPills .b-pill').forEach((x) => x.classList.toggle('active', x.dataset.bp === billPeriod));
+        renderBill();
+      });
+    });
+    $('billStaffFilter')?.addEventListener('change', renderBill);
     ['audStaffFilter', 'audDateFilter', 'audEntityFilter', 'audAlertsOnly'].forEach((id) => {
       $(id)?.addEventListener('change', renderFilteredOwnerAudit);
     });

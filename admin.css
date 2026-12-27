@@ -250,6 +250,22 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 .bill-summary-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
 .bill-ex-box { border: 1px solid var(--line); border-radius: 8px; padding: 12px; background: #fcfaf5; margin-top: 14px; }
 .staff-chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; background: var(--emerald); color: var(--gold-light); font-size: .72rem; font-weight: 700; }
+.staff-detail-panel {
+  border: 1.5px solid var(--gold); border-radius: 10px; padding: 14px 16px;
+  background: #fdf9ee; margin: 10px 0 18px;
+}
+.bill-items-mini {
+  margin-top: 4px; font-size: .73rem; color: var(--muted);
+}
+.bill-items-mini summary {
+  cursor: pointer; color: var(--emerald); font-weight: 600;
+}
+.bill-items-mini ul {
+  margin: 4px 0 2px 16px; padding: 0; line-height: 1.45;
+}
+.period-pills { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.kpi-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 900px) { .kpi-grid--3 { grid-template-columns: 1fr; } }
 
 /* 80mm Thermal Receipt Preview / Print */
 .printable-bill.bill-thermal { max-width: 310px; margin: 0 auto; padding: 12px !important; font-size: .72rem; border-style: dashed; }
