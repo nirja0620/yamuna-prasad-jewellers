@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yamuna Prasad Krishna Kumar Jewellers | Fine Gold, Diamond & Bridal Showroom, Motihari</title>
+  <meta name="description" content="Yamuna Prasad Krishna Kumar Jewellers (यमुना प्रसाद कृष्ण कुमार ज्वैलर्स), Main Rd, opposite Punjab National Bank, Rajendra Nagar, Motihari, Bihar 845401. 4.8★ rated (663 reviews) fine gold, diamond, bridal & silver showroom." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Noto+Sans+Devanagari:wght@400;500;600&family=Noto+Serif+Devanagari:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script>
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+    window.scrollTo(0, 0);
+  </script>
+</head>
+<body>
+  <!-- Gold Scroll Progress Hairline -->
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+  <!-- ========================================================================
+       Tier 0: Heritage Announcement & Live Gold Rate Pill Bar (Gandaram Style)
+       ======================================================================== -->
+  <div class="top-bar">
+    <div class="container top-bar__inner">
+      <p class="top-bar__msg" id="announcementBar"><strong>Yamuna Prasad Krishna Kumar Jewellers</strong> · Motihari · 4.8★ (663 Google Reviews) · Open Daily 10 AM – 8 PM</p>
+      <div class="top-bar__right">
+        <button type="button" class="live-rate-pill" id="openRateModalBtn" aria-label="View today's gold and silver rates">
+          <span class="pulse-dot"></span>
+          <span>22K: <strong id="topRate22">₹7,195/g</strong></span>
+          <span style="opacity:.7">· Today's Rates ▾</span>
+        </button>
+        <div class="lang-switch" role="group" aria-label="Language switcher">
+          <button type="button" data-lang="en" class="active">EN</button>
+          <button type="button" data-lang="hi">हिंदी</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       Tier 1 & 2: Two-Tier Flagship Header (BlueStone + Gandaram Style)
+       ======================================================================== -->
+  <header class="site-header">
+    <div class="container header-main">
+      <a href="#top" class="brand" aria-label="Yamuna Prasad Krishna Kumar Jewellers Home">
+        <span class="brand__crest">YP</span>
+        <span class="brand__text">
+          <span class="brand__name" data-i18n="brand_short">Yamuna Prasad Krishna Kumar</span>
+          <span class="brand__sub" data-i18n="brand_sub">Jewellers · Rajendra Nagar, Motihari</span>
+        </span>
+      </a>
+
+      <div class="search-box" role="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="search" id="headerSearch" placeholder="Search bridal haar, jhumka, diamond ring, silver payal..." aria-label="Search jewellery" />
+      </div>
+
+      <div class="header-utils">
+        <button type="button" class="btn btn-gold btn-sm mobile-top-book" data-open-booking="true" aria-label="Book appointment">Book</button>
+        <button type="button" class="util-btn util-hide-sm" id="openTrackBtn" aria-label="Track booking">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span class="lbl" data-i18n="u_track">Track</span>
+        </button>
+        <button type="button" class="util-btn util-hide-sm" id="quickVideoCallBtn" aria-label="Book video call viewing">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+          <span class="lbl" data-i18n="u_video">Video Call</span>
+        </button>
+        <button type="button" class="util-btn" id="openTrayBtn" aria-label="Open saved shortlist tray">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          <span class="util-badge" id="trayCount" hidden>0</span>
+          <span class="lbl" data-i18n="u_saved">Shortlist</span>
+        </button>
+        <button type="button" class="util-btn mobile-menu-trigger" id="mobileMenuOpen" aria-label="Open menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <nav class="subnav" aria-label="Jewellery categories">
+      <div class="container subnav__inner">
+        <div class="subnav__links">
+          <a href="#collections" data-nav-cat="all" data-i18n="nav_all">All Jewellery</a>
+          <a href="#collections" data-nav-cat="bridal" data-i18n="nav_bridal">Bridal Sets</a>
+          <a href="#collections" data-nav-cat="gold" data-i18n="nav_gold">Gold</a>
+          <a href="#collections" data-nav-cat="diamond" data-i18n="nav_diamond">Diamonds</a>
+          <a href="#collections" data-nav-cat="earrings" data-i18n="nav_earrings">Jhumkas</a>
+          <a href="#collections" data-nav-cat="bangles" data-i18n="nav_bangles">Bangles</a>
+          <a href="#collections" data-nav-cat="silver" data-i18n="nav_silver">Silver</a>
+          <a href="#films" data-i18n="nav_films">Reels</a>
+          <a href="#calculator" data-i18n="nav_calc">Rate & Exchange</a>
+          <a href="#showroom" data-i18n="nav_showroom">Showroom</a>
+        </div>
+        <a href="#book" class="subnav__cta" data-open-booking="true" data-i18n="nav_book">Book Showroom Visit →</a>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Mobile Drawer -->
+  <div class="mobile-drawer" id="mobileDrawer" hidden>
+    <div class="mobile-drawer__head">
+      <strong style="font-family:var(--font-display);font-size:1.4rem;color:var(--gold-light)">YP Jewellers · Motihari</strong>
+      <button type="button" id="mobileMenuClose" style="color:#fff;font-size:1.8rem" aria-label="Close menu">×</button>
+    </div>
+    <div class="mobile-drawer__links">
+      <a href="#collections" data-nav-cat="all">All Jewellery</a>
+      <a href="#collections" data-nav-cat="bridal">Bridal Sets</a>
+      <a href="#collections" data-nav-cat="diamond">Diamonds</a>
+      <a href="#films">Watch the Sparkle</a>
+      <a href="#calculator">Rate & Gold Exchange</a>
+      <a href="#showroom">Real Showroom Photos</a>
+      <a href="#reviews">4.8★ Reviews</a>
+      <a href="#faq">FAQs</a>
+      <button type="button" id="mobileTrackTrigger">Track My Booking</button>
+    </div>
+    <div style="display:grid;gap:10px">
+      <a href="#book" class="btn btn-gold" id="mobileBookTrigger">Book Private Viewing</a>
+      <a href="tel:+919939212560" class="btn btn-outline-light">Call 099392 12560</a>
+    </div>
+  </div>
+
+  <main id="top">
+
+    <!-- ======================================================================
+         Multi-Slide Editorial Hero Carousel (Gandaram Heritage Style)
+         ====================================================================== -->
+    <section class="hero-carousel" aria-label="Featured showroom showcase">
+      <!-- Slide 1: Indian Bridal Model HD Video -->
+      <div class="hero-slide active" data-slide="0">
+        <video class="hero-slide__bg" id="heroVideo" autoplay muted loop playsinline poster="assets/images/hero-bride-red.jpg">
+          <source src="https://videos.pexels.com/video-files/40944768/17512356_2730_1440_25fps.mp4" type="video/mp4" />
+        </video>
+        <div class="hero-slide__scrim"></div>
+        <div class="container hero-slide__content">
+          <p class="hero-kicker" id="heroOfferTag">यमुना प्रसाद कृष्ण कुमार ज्वैलर्स · मोतिहारी</p>
+          <h1 class="hero-heading" data-i18n-html="h1_title">Crafted Like <em>Heritage</em>.<br />Worn Like Grace.</h1>
+          <p class="hero-sub" data-i18n="h1_sub">Explore North Bihar's trusted 4.8★ showroom for 22K gold bridal sets, sparkling diamonds, handcrafted jhumkas & pure silver — with live transparent rates updated straight from our counter.</p>
+          <div class="hero-btns">
+            <a href="#collections" class="btn btn-gold" data-i18n="cta_explore">Explore Collection</a>
+            <a href="#book" class="btn btn-outline-light" data-open-booking="true" data-i18n="cta_book">Book Private Viewing</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Slide 2: Bridal Trousseau Campaign -->
+      <div class="hero-slide" data-slide="1">
+        <img class="hero-slide__bg" src="assets/images/hero-bride-red.jpg" alt="Indian bride wearing traditional layered gold bridal haar" />
+        <div class="hero-slide__scrim"></div>
+        <div class="container hero-slide__content">
+          <p class="hero-kicker" data-i18n="h2_kicker">Bridal Season 2026</p>
+          <h2 class="hero-heading" data-i18n-html="h2_title">Royal Bridal <em>Trousseau</em><br />Planned Around You.</h2>
+          <p class="hero-sub" data-i18n="h2_sub">Reserve a private family seating at Main Road, Rajendra Nagar — or preview bridal Rani Haars & diamond sets live on a guided video call from anywhere.</p>
+          <div class="hero-btns">
+            <a href="#collections" data-nav-cat="bridal" class="btn btn-gold">Shop Bridal Sets</a>
+            <a href="#calculator" class="btn btn-outline-light">Old Gold Exchange Calculator</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Slide 3: Real Motihari Showroom -->
+      <div class="hero-slide" data-slide="2">
+        <img class="hero-slide__bg" src="assets/images/shop-interior-showroom.jpg" alt="Inside Yamuna Prasad Krishna Kumar Jewellers showroom in Motihari" />
+        <div class="hero-slide__scrim"></div>
+        <div class="container hero-slide__content">
+          <p class="hero-kicker">Main Rd · Opp. Punjab National Bank</p>
+          <h2 class="hero-heading">Trusted by <em>Families</em><br />Across North Bihar.</h2>
+          <p class="hero-sub">Rated 4.8★ across 663 verified Google reviews for our wide gold & diamond collection, latest designs, repair care, and warm, polite staff.</p>
+          <div class="hero-btns">
+            <a href="#showroom" class="btn btn-gold">Tour Our Showroom</a>
+            <a href="#book" class="btn btn-outline-light">Get Directions & Hours</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="container hero-controls">
+        <div class="hero-dots" role="tablist" aria-label="Slide navigation">
+          <button type="button" class="hero-dot active" data-goto="0" aria-label="Slide 1"></button>
+          <button type="button" class="hero-dot" data-goto="1" aria-label="Slide 2"></button>
+          <button type="button" class="hero-dot" data-goto="2" aria-label="Slide 3"></button>
+        </div>
+        <div class="hero-arrows">
+          <button type="button" class="hero-arrow" id="heroPrev" aria-label="Previous slide">‹</button>
+          <button type="button" class="hero-arrow" id="heroNext" aria-label="Next slide">›</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         Mobile Quick Booking Strip (Top Visibility on Phones)
+         ====================================================================== -->
+    <section class="mobile-quick-booking" aria-label="Quick booking actions">
+      <div class="container mobile-quick-booking__grid">
+        <button type="button" class="mqb-btn mqb-btn--primary" data-open-booking="true">
+          <strong>Book Visit</strong>
+          <span>Free Slot</span>
+        </button>
+        <button type="button" class="mqb-btn mqb-btn--vip" data-open-booking="true" data-booking-tier="vip">
+          <strong>★ VIP Lounge</strong>
+          <span id="mqbVipFee">₹999</span>
+        </button>
+        <button type="button" class="mqb-btn" id="mqbTrackBtn">
+          <strong>Track</strong>
+          <span>Booking ID</span>
+        </button>
+        <button type="button" class="mqb-btn" id="mqbRatesBtn">
+          <strong>Live Rate</strong>
+          <span id="mqbRate22">₹7,195/g</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         Circular "Shop by Category" Thumbnail Strip (Zever4u Inspired)
+         ====================================================================== -->
+    <section class="cat-strip" aria-label="Shop by category">
+      <div class="container">
+        <div class="cat-strip__track">
+          <button type="button" class="cat-circle" data-quick-cat="bridal">
+            <span class="cat-circle__ring"><img src="assets/images/shop-gallery-1.jpg" alt="Bridal Haar" /></span>
+            <span>Bridal Haar</span>
+          </button>
+          <button type="button" class="cat-circle" data-quick-cat="gold">
+            <span class="cat-circle__ring"><img src="assets/images/cat-gold-necklace.jpg" alt="Gold Necklaces" /></span>
+            <span>Gold Sets</span>
+          </button>
+          <button type="button" class="cat-circle" data-quick-cat="earrings">
+            <span class="cat-circle__ring"><img src="assets/images/shop-gold-earring.jpg" alt="Gold Jhumkas" /></span>
+            <span>Jhumkas</span>
+          </button>
+          <button type="button" class="cat-circle" data-quick-cat="diamond">
+            <span class="cat-circle__ring"><img src="assets/images/cat-diamond-rings.jpg" alt="Diamond Rings" /></span>
+            <span>Solitaire Rings</span>
+          </button>
+          <button type="button" class="cat-circle" data-quick-cat="bangles">
+            <span class="cat-circle__ring"><img src="assets/images/cat-gold-bangles.jpg" alt="Gold Bangles" /></span>
+            <span>Kadas & Bangles</span>
+          </button>
+          <button type="button" class="cat-circle" data-quick-cat="diamond">
+            <span class="cat-circle__ring"><img src="assets/images/shop-diamond-pendant.jpg" alt="Diamond Statement" /></span>
+            <span>Diamond Sets</span>
+          </button>
+          <button type="button" class="cat-circle" data-quick-cat="silver">
+            <span class="cat-circle__ring"><img src="assets/images/cat-silver-collection.jpg" alt="Silver Payal and Diyas" /></span>
+            <span>Silver & Diyas</span>
+          </button>
+          <button type="button" class="cat-circle" data-quick-cat="all">
+            <span class="cat-circle__ring"><img src="assets/images/cat-bridal-kundan.jpg" alt="View All Jewellery" /></span>
+            <span>View All</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         Signature Collection with BlueStone-style Facets & Live Pricing
+         ====================================================================== -->
+    <section class="section section--ivory" id="collections">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow" data-i18n="col_eyebrow">Live Counter Lookbook</span>
+            <h2 class="section-title" data-i18n-html="col_title">Designed to <em>Shine</em></h2>
+            <p class="section-lead" data-i18n="col_lead">Every approximate price below updates automatically whenever our showroom publishes a new live gold or silver rate. Reserve any piece directly into our booking system.</p>
+          </div>
+          <span style="font-size:0.78rem;color:var(--emerald);font-weight:600;background:var(--emerald-soft);padding:7px 14px;border-radius:999px" id="cloudSyncPill">● Live Cloud Catalog</span>
+        </div>
+
+        <div class="filter-toolbar">
+          <div class="filter-pills" id="categoryPills">
+            <button type="button" class="pill-btn active" data-cat="all">All</button>
+            <button type="button" class="pill-btn" data-cat="bridal">Bridal</button>
+            <button type="button" class="pill-btn" data-cat="gold">Gold</button>
+            <button type="button" class="pill-btn" data-cat="diamond">Diamonds</button>
+            <button type="button" class="pill-btn" data-cat="earrings">Jhumkas</button>
+            <button type="button" class="pill-btn" data-cat="bangles">Bangles</button>
+            <button type="button" class="pill-btn" data-cat="silver">Silver</button>
+          </div>
+
+          <div class="filter-selects">
+            <select id="filterOccasion" aria-label="Filter by occasion">
+              <option value="all">Occasion: All</option>
+              <option value="bridal">Bridal</option>
+              <option value="festive">Festive</option>
+              <option value="everyday">Everyday</option>
+              <option value="gifting">Gifting</option>
+            </select>
+            <select id="filterPurity" aria-label="Filter by purity">
+              <option value="all">Purity: All</option>
+              <option value="22k">22K Gold (916)</option>
+              <option value="18k">18K Diamond</option>
+              <option value="silver">925 Silver</option>
+            </select>
+            <select id="filterPrice" aria-label="Filter by price range">
+              <option value="all">Price: Any</option>
+              <option value="under50">Under ₹50,000</option>
+              <option value="50to150">₹50,000 – ₹1.5L</option>
+              <option value="above150">₹1.5L & Above</option>
+            </select>
+            <select id="filterSort" aria-label="Sort designs">
+              <option value="featured">Sort: Featured</option>
+              <option value="price-asc">Price: Low to High</option>
+              <option value="price-desc">Price: High to Low</option>
+              <option value="newest">Newest Added</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="results-meta">
+          <span id="resultsCount">Showing 12 designs</span>
+          <button type="button" id="resetFiltersBtn" style="color:var(--wine);font-weight:600;font-size:0.78rem;text-decoration:underline" hidden>Clear all filters</button>
+        </div>
+
+        <div class="product-grid" id="productGrid"></div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         Shop by Occasion Triptych (Gandaram + Zever4u)
+         ====================================================================== -->
+    <section class="section section--cream">
+      <div class="container">
+        <div class="section-head section-head--center">
+          <span class="eyebrow eyebrow--center">Curated for Every Moment</span>
+          <h2 class="section-title">Shop by <em>Occasion</em></h2>
+        </div>
+
+        <div class="occasion-grid">
+          <article class="occ-card" data-jump-occ="bridal">
+            <img src="assets/images/hero-bride-red.jpg" alt="Wedding and bridal jewellery" loading="lazy" />
+            <div class="occ-card__scrim"></div>
+            <div class="occ-card__body">
+              <span>Weddings</span>
+              <h3>Bridal Collection</h3>
+              <p>Layered Rani Haars, chokers, polki sets & bridal payals.</p>
+              <span class="btn btn-gold btn-sm">Explore Bridal →</span>
+            </div>
+          </article>
+
+          <article class="occ-card" data-jump-occ="festive">
+            <img src="assets/images/cat-gold-bangles.jpg" alt="Festive gold jewellery" loading="lazy" />
+            <div class="occ-card__scrim"></div>
+            <div class="occ-card__body">
+              <span>Diwali · Chhath · Teej</span>
+              <h3>Festive Radiance</h3>
+              <p>Traditional filigree jhumkas, carved kadas & heritage gold.</p>
+              <span class="btn btn-gold btn-sm">Explore Festive →</span>
+            </div>
+          </article>
+
+          <article class="occ-card" data-jump-occ="gifting">
+            <img src="assets/images/cat-diamond-rings.jpg" alt="Diamond rings and gifting" loading="lazy" />
+            <div class="occ-card__scrim"></div>
+            <div class="occ-card__body">
+              <span>Milestones</span>
+              <h3>Timeless Gifting</h3>
+              <p>Solitaire rings, diamond pendants & auspicious silver diyas.</p>
+              <span class="btn btn-gold btn-sm">Explore Gifts →</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         On the Model — Luxury Campaign Ad Films & Reels
+         ====================================================================== -->
+    <section class="section section--emerald on-dark" id="films">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow eyebrow--light">Campaign Films · On the Model</span>
+            <h2 class="section-title">Watch the <em>Sparkle</em></h2>
+            <p class="section-lead">See how bridal gold, kundan necklaces, sparkling diamonds, and heritage bangles look worn on models in real motion. Click any ad film to watch full-screen HD.</p>
+          </div>
+          <a href="#book" class="btn btn-gold btn-sm" data-open-booking="true" data-booking-tier="vip">Book VIP Viewing</a>
+        </div>
+
+        <!-- Featured Wide Ad Campaign Banner -->
+        <div class="ad-banner v-card-trigger" data-video="https://videos.pexels.com/video-files/40898249/17484866_1920_1080_30fps.mp4" data-title="Royal Kundan & Emerald — Campaign Film" data-poster="assets/images/cat-bridal-kundan.jpg" role="button" tabindex="0">
+          <video class="lazy-reel" muted loop playsinline preload="none" poster="assets/images/cat-bridal-kundan.jpg">
+            <source src="https://videos.pexels.com/video-files/40898249/17484866_1920_1080_30fps.mp4" type="video/mp4" />
+          </video>
+          <div class="ad-banner__scrim">
+            <span class="eyebrow eyebrow--light" style="margin-bottom:8px">Featured Bridal Ad Film · 1080p</span>
+            <h3>Kundan &amp; Emerald, Styled for Today’s Bride</h3>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+              <span class="btn btn-gold btn-sm">▶ Play Full Ad</span>
+              <a href="#book" class="btn btn-outline-light btn-sm" data-open-booking="true" onclick="event.stopPropagation()">Book This Look</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 Vertical Model Reels (Instagram / Showroom Display Style) -->
+        <div class="ad-reels-grid">
+          <article class="reel-card v-card-trigger" data-video="https://videos.pexels.com/video-files/31405445/13399094_1440_2560_60fps.mp4" data-title="Diamond Radiance — Model Lookbook" data-poster="assets/images/cat-diamond-set.jpg" role="button" tabindex="0">
+            <video class="lazy-reel" muted loop playsinline preload="none" poster="assets/images/cat-diamond-set.jpg">
+              <source src="https://videos.pexels.com/video-files/31405445/13399094_1440_2560_60fps.mp4" type="video/mp4" />
+            </video>
+            <span class="reel-badge">Model Reel</span>
+            <div class="reel-card__meta">
+              <span>Diamonds · Earrings</span>
+              <h4>Diamond Radiance</h4>
+            </div>
+          </article>
+
+          <article class="reel-card v-card-trigger" data-video="https://videos.pexels.com/video-files/31291134/13361160_1440_2560_60fps.mp4" data-title="Signature Glam — Luxury Campaign" data-poster="assets/images/editorial-gold-drape.jpg" role="button" tabindex="0">
+            <video class="lazy-reel" muted loop playsinline preload="none" poster="assets/images/editorial-gold-drape.jpg">
+              <source src="https://videos.pexels.com/video-files/31291134/13361160_1440_2560_60fps.mp4" type="video/mp4" />
+            </video>
+            <span class="reel-badge">Ad Campaign</span>
+            <div class="reel-card__meta">
+              <span>Statement Wear</span>
+              <h4>Evening Glam Edit</h4>
+            </div>
+          </article>
+
+          <article class="reel-card v-card-trigger" data-video="https://videos.pexels.com/video-files/8491508/8491508-uhd_1440_2560_25fps.mp4" data-title="Gold Earring Glow — Model Feature" data-poster="assets/images/cat-jhumka-earrings.jpg" role="button" tabindex="0">
+            <video class="lazy-reel" muted loop playsinline preload="none" poster="assets/images/cat-jhumka-earrings.jpg">
+              <source src="https://videos.pexels.com/video-files/8491508/8491508-uhd_1440_2560_25fps.mp4" type="video/mp4" />
+            </video>
+            <span class="reel-badge">On The Model</span>
+            <div class="reel-card__meta">
+              <span>Jhumkas &amp; Drops</span>
+              <h4>Golden Glow Portrait</h4>
+            </div>
+          </article>
+        </div>
+
+        <!-- 2 Landscape Showcase Films -->
+        <div class="ad-wide-grid">
+          <article class="v-card v-card-trigger" data-video="https://videos.pexels.com/video-files/11122341/11122341-hd_1920_1080_25fps.mp4" data-title="Bangles & Haath Phool — Bridal Hands" data-poster="assets/images/cat-gold-bangles.jpg">
+            <div class="v-frame" role="button" tabindex="0">
+              <video muted loop playsinline preload="none" poster="assets/images/cat-gold-bangles.jpg">
+                <source src="https://videos.pexels.com/video-files/11122341/11122341-hd_1920_1080_25fps.mp4" type="video/mp4" />
+              </video>
+              <div class="v-play-overlay"><span class="v-play-btn"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg></span></div>
+            </div>
+            <div class="v-info">
+              <span>Model Hands · Bridal</span>
+              <h3>Bangles &amp; Haath Phool</h3>
+              <p>Close-up of intricately styled bridal gold bangles &amp; rings in motion.</p>
+            </div>
+          </article>
+
+          <article class="v-card v-card-trigger" data-video="https://videos.pexels.com/video-files/36338911/15412886_2560_1440_50fps.mp4" data-title="Showroom Gold Vault Display" data-poster="assets/images/hero-gold-bridal.jpg">
+            <div class="v-frame" role="button" tabindex="0">
+              <video muted loop playsinline preload="none" poster="assets/images/hero-gold-bridal.jpg">
+                <source src="https://videos.pexels.com/video-files/36338911/15412886_2560_1440_50fps.mp4" type="video/mp4" />
+              </video>
+              <div class="v-play-overlay"><span class="v-play-btn"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg></span></div>
+            </div>
+            <div class="v-info">
+              <span>Showroom Display</span>
+              <h3>Signature Gold Showcase</h3>
+              <p>A shimmering sweep across layered necklaces, bangles, and fine sets.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         Dual-Tab Calculator: New Purchase Budget & Old Gold Exchange
+         ====================================================================== -->
+    <section class="section section--cream" id="calculator">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">Transparent Live Rates</span>
+            <h2 class="section-title">Price & <em>Exchange</em> Calculator</h2>
+            <p class="section-lead">Powered directly by our live Admin-updated showroom rates. Estimate a new purchase or check the approximate exchange value of your old gold.</p>
+          </div>
+          <div class="calc-tabs" role="tablist">
+            <button type="button" class="calc-tab active" data-calc-tab="buy">New Purchase</button>
+            <button type="button" class="calc-tab" data-calc-tab="exchange">Old Gold Exchange</button>
+          </div>
+        </div>
+
+        <div class="calc-grid" id="calcBuyPane">
+          <div>
+            <div class="rate-tiles">
+              <div class="rate-tile">
+                <span class="rate-tile__lbl">24K Pure Gold</span>
+                <div class="rate-tile__val" id="tile24">₹7,850</div>
+                <span class="rate-tile__sub" id="tile24Sub">per gram · ₹78,500 / 10g</span>
+              </div>
+              <div class="rate-tile">
+                <span class="rate-tile__lbl">22K Gold (916)</span>
+                <div class="rate-tile__val" id="tile22">₹7,195</div>
+                <span class="rate-tile__sub" id="tile22Sub">per gram · ₹71,950 / 10g</span>
+              </div>
+              <div class="rate-tile">
+                <span class="rate-tile__lbl">18K Gold</span>
+                <div class="rate-tile__val" id="tile18">₹5,888</div>
+                <span class="rate-tile__sub" id="tile18Sub">per gram · ₹58,880 / 10g</span>
+              </div>
+              <div class="rate-tile">
+                <span class="rate-tile__lbl">925 Silver</span>
+                <div class="rate-tile__val" id="tileSilver">₹96</div>
+                <span class="rate-tile__sub" id="tileSilverSub">per gram · ₹96,000 / kg</span>
+              </div>
+            </div>
+
+            <div class="form-card">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="calcMetal">Metal & Purity</label>
+                  <select id="calcMetal"></select>
+                </div>
+                <div class="field">
+                  <label for="calcWeight">Net Weight (grams)</label>
+                  <input type="number" id="calcWeight" min="0.5" max="500" step="0.5" value="10" />
+                </div>
+                <div class="field">
+                  <label for="calcMaking">Making Charge (%)</label>
+                  <input type="number" id="calcMaking" min="0" max="35" step="0.5" value="10" />
+                </div>
+                <div class="field">
+                  <label for="calcStone">Stone / Diamond (₹)</label>
+                  <input type="number" id="calcStone" min="0" step="500" value="0" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <aside class="calc-summary">
+            <span class="calc-summary__lbl">Estimated Total (Incl. 3% GST)</span>
+            <div class="calc-summary__big" id="estTotal">₹81,519</div>
+            <p style="font-size:0.78rem;color:var(--ink-light-muted)" id="rateUpdatedStamp">Updated live from showroom counter</p>
+            <div class="calc-rows">
+              <div class="calc-row"><span>Metal Value</span><strong id="estMetal">₹71,950</strong></div>
+              <div class="calc-row"><span id="estMakingLbl">Making Charges (10%)</span><strong id="estMaking">₹7,195</strong></div>
+              <div class="calc-row"><span>Stone / Diamond</span><strong id="estStone">₹0</strong></div>
+              <div class="calc-row"><span>GST (3%)</span><strong id="estGst">₹2,374</strong></div>
+            </div>
+            <button type="button" class="btn btn-gold" style="width:100%" id="bookWithEstimateBtn">Book Visit with This Budget</button>
+          </aside>
+        </div>
+
+        <div class="calc-grid" id="calcExchangePane" hidden>
+          <div class="form-card">
+            <h3 style="font-family:var(--font-display);font-size:1.8rem;color:var(--emerald);margin-bottom:6px">Estimate Old Gold Value</h3>
+            <p style="font-size:0.86rem;color:var(--ink-muted);margin-bottom:18px">Final value is confirmed transparently at our Motihari showroom after purity & net weight checking.</p>
+            <div class="form-grid">
+              <div class="field">
+                <label for="exPurity">Old Gold Karat</label>
+                <select id="exPurity">
+                  <option value="22">22K Gold (91.6%)</option>
+                  <option value="20">20K Gold (83.3%)</option>
+                  <option value="18">18K Gold (75%)</option>
+                  <option value="24">24K Coin / Bullion (99.9%)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="exWeight">Approx. Weight (grams)</label>
+                <input type="number" id="exWeight" min="1" step="0.5" value="15" />
+              </div>
+              <div class="field field--full">
+                <label for="exNote">Notes (optional)</label>
+                <input type="text" id="exNote" placeholder="e.g. Old necklace, broken bangles, coin..." />
+              </div>
+            </div>
+          </div>
+
+          <aside class="calc-summary" style="background:var(--wine)">
+            <span class="calc-summary__lbl">Estimated Exchange Value</span>
+            <div class="calc-summary__big" id="exValue">₹1,07,925</div>
+            <p style="font-size:0.78rem;color:rgba(248,243,234,.78)">Based on today's live 24K showroom rate and selected purity before stone deduction.</p>
+            <div class="calc-rows">
+              <div class="calc-row"><span>24K Base Rate</span><strong id="exBase24">₹7,850/g</strong></div>
+              <div class="calc-row"><span>Effective Karat Rate</span><strong id="exEffRate">₹7,195/g</strong></div>
+            </div>
+            <button type="button" class="btn btn-gold" style="width:100%" id="bookExchangeBtn">Book Exchange Valuation</button>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         9-Pillar Trust Grid (Gandaram Inspired — Verified Showroom Facts)
+         ====================================================================== -->
+    <section class="section section--white">
+      <div class="container">
+        <div class="section-head section-head--center">
+          <span class="eyebrow eyebrow--center">Why Families Choose Us</span>
+          <h2 class="section-title">Built on <em>Trust</em> & Transparency</h2>
+        </div>
+
+        <div class="trust-grid">
+          <div class="trust-card"><div class="trust-icon">★</div><div><h3>4.8★ Rated Showroom</h3><p>663 customer reviews on Google Maps across Motihari & East Champaran.</p></div></div>
+          <div class="trust-card"><div class="trust-icon">✦</div><div><h3>12+ Years Family Trust</h3><p>Generations of returning families celebrating weddings & festivals with us.</p></div></div>
+          <div class="trust-card"><div class="trust-icon">⚖</div><div><h3>Clear Weight & Billing</h3><p>Open net-weight checking and making-charge walkthrough before purchase.</p></div></div>
+          <div class="trust-card"><div class="trust-icon">❖</div><div><h3>Gold, Diamond & Silver</h3><p>Wide latest collections across bridal haar, jhumkas, rings, kadas & payal.</p></div></div>
+          <div class="trust-card"><div class="trust-icon">⚒</div><div><h3>Jewellery Repair Care</h3><p>Dedicated on-site repair, resizing, cleaning & restoration service.</p></div></div>
+          <div class="trust-card"><div class="trust-icon">◉</div><div><h3>Video-Call Shopping</h3><p>Preview pieces live with our showroom staff from home or out of town.</p></div></div>
+          <div class="trust-card"><div class="trust-icon">⇄</div><div><h3>Pick-Up & Delivery</h3><p>Convenient in-store pick-up for bookings and coordinated delivery support.</p></div></div>
+          <div class="trust-card"><div class="trust-icon">▣</div><div><h3>Modern Payments</h3><p>Credit/debit cards, Google Pay, NFC tap-to-pay & transparent receipts.</p></div></div>
+          <div class="trust-card"><div class="trust-icon">☺</div><div><h3>Polite, Helpful Team</h3><p>Most-praised in reviews for warm hospitality & unhurried family guidance.</p></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         Real Motihari Showroom & Verified Reviews
+         ====================================================================== -->
+    <section class="section section--emerald-deep on-dark" id="showroom">
+      <div class="container">
+        <div class="showroom-split">
+          <div>
+            <span class="eyebrow eyebrow--light">Main Rd · Rajendra Nagar</span>
+            <h2 class="section-title">Real Showroom.<br /><em>Real Pieces.</em></h2>
+            <p class="section-lead">Every photo on the right was captured right inside Yamuna Prasad Krishna Kumar Jewellers — opposite Punjab National Bank, Motihari.</p>
+            <p style="font-style:italic;color:var(--gold-light);margin-top:14px">“Visit us and witness the best jewellery store in North Bihar.”</p>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:24px">
+              <a href="#book" class="btn btn-gold btn-sm" data-open-booking="true">Book Showroom Visit</a>
+              <a href="https://maps.app.goo.gl/zQBFgKBeTU5KHJzg8" target="_blank" rel="noopener" class="btn btn-outline-light btn-sm">Open Google Maps ↗</a>
+            </div>
+          </div>
+
+          <div class="mosaic-grid">
+            <div class="mosaic-tile mosaic-tile--wide" data-lb="assets/images/shop-interior-showroom.jpg" data-cap="Main Bridal Gallery — Yamuna Prasad Krishna Kumar Jewellers, Motihari">
+              <img src="assets/images/shop-interior-showroom.jpg" alt="Inside our Motihari showroom" loading="lazy" />
+              <span class="tile-cap">Showroom Interior · Real Photo</span>
+            </div>
+            <div class="mosaic-tile mosaic-tile--sq" data-lb="assets/images/shop-storefront-owner.jpg" data-cap="Illuminated Storefront — Main Rd, Rajendra Nagar">
+              <img src="assets/images/shop-storefront-owner.jpg" alt="Storefront signboard" loading="lazy" />
+              <span class="tile-cap">Storefront Signage</span>
+            </div>
+            <div class="mosaic-tile mosaic-tile--sq" data-lb="assets/images/shop-gallery-3.jpg" data-cap="Friendly Counter Service">
+              <img src="assets/images/shop-gallery-3.jpg" alt="Helpful showroom staff" loading="lazy" />
+              <span class="tile-cap">Personalised Service</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--ivory" id="reviews">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">Customer Stories</span>
+            <h2 class="section-title">Loved by <em>Motihari</em></h2>
+          </div>
+          <a href="https://www.google.com/maps/place/Yamuna+Prasad+Krishna+Kumar+Jewellers/@26.6476727,84.8922864,2704m/data=!3m2!1e3!5s0x399334e08e58bc85:0x4eaa81e9a47b71fa!4m6!3m5!1s0x399335f9dd9b2543:0x73669e008a21c26a!8m2!3d26.6555919!4d84.9184462!16s%2Fg%2F11lr4mw31p" target="_blank" rel="noopener" class="btn btn-outline btn-sm">All 663 Reviews ↗</a>
+        </div>
+
+        <div class="reviews-layout">
+          <div class="rating-box">
+            <div style="display:flex;align-items:baseline;gap:8px"><span class="rating-num">4.8</span><span style="color:var(--ink-soft)">/ 5.0</span></div>
+            <div class="stars">★★★★★</div>
+            <p style="font-size:0.84rem;color:var(--ink-muted)">663 Google Maps reviews</p>
+            <div class="bars">
+              <div class="bar-row"><span>5★</span><div class="bar-track"><div class="bar-fill" style="width:93%"></div></div><span>617</span></div>
+              <div class="bar-row"><span>4★</span><div class="bar-track"><div class="bar-fill" style="width:4%"></div></div><span>24</span></div>
+              <div class="bar-row"><span>3★</span><div class="bar-track"><div class="bar-fill" style="width:1%"></div></div><span>4</span></div>
+              <div class="bar-row"><span>2★</span><div class="bar-track"><div class="bar-fill" style="width:0.5%"></div></div><span>2</span></div>
+              <div class="bar-row"><span>1★</span><div class="bar-track"><div class="bar-fill" style="width:2.5%"></div></div><span>16</span></div>
+            </div>
+          </div>
+
+          <div class="rev-grid">
+            <article class="rev-card"><p>“Great place to shop gold ornaments with new and latest designs. I love to buy from this store.”</p><strong>Sagar Kumar Soni · ★★★★★</strong></article>
+            <article class="rev-card"><p>“I visited for earrings and found the best collection with best rate. Owner & salesman behaviour is polite.”</p><strong>Sunita Yadav · ★★★★★</strong></article>
+            <article class="rev-card"><p>“Very wide store and our family's first choice for more than 12–13 years. Quality of gold and silver is great.”</p><strong>Raunak Kumar · ★★★★☆</strong></article>
+            <article class="rev-card"><p>“Mind-blowing service, very good product quality, and genuinely warm staff behaviour.”</p><strong>Divya Mishra · ★★★★★</strong></article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         FAQ Accordion (BlueStone Style)
+         ====================================================================== -->
+    <section class="section section--cream" id="faq">
+      <div class="container">
+        <div class="section-head section-head--center">
+          <span class="eyebrow eyebrow--center">Helpful Info</span>
+          <h2 class="section-title">Frequently Asked <em>Questions</em></h2>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary>How does online booking / reservation work on this website?</summary>
+            <p>Submit the booking form (or shortlist pieces and tap “Reserve Shortlist”). Your booking is saved straight into our showroom's cloud database with a unique Reference ID (like <code>YPKK-AB1234</code>). You can track its confirmation status anytime from the “Track” button in the header — no WhatsApp required, though WhatsApp is available as an optional shortcut.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Are the prices shown on product cards final?</summary>
+            <p>Product prices are live indicative estimates automatically calculated from our latest Admin-published gold/silver rate, piece weight, making charge %, stone value, and 3% GST. Final invoice depends on exact showroom rate and net weight at billing.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Do you offer jewellery repair and video-call viewing?</summary>
+            <p>Yes! We offer on-site jewellery repair services as well as guided live video-call viewing for families who want to shortlist bridal, gold, diamond, or silver pieces before visiting Motihari.</p>
+          </details>
+          <details class="faq-item">
+            <summary>What are your opening hours and payment options?</summary>
+            <p>We are open Monday through Sunday, 10:00 AM – 8:00 PM at Main Rd, opposite Punjab National Bank, Rajendra Nagar, Motihari. We accept Credit Cards, Debit Cards, Google Pay, and NFC mobile payments.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         Visit Showroom & REAL Cloud Booking Form
+         ====================================================================== -->
+    <section class="section section--ivory" id="book">
+      <div class="container">
+        <div class="section-head section-head--center">
+          <span class="eyebrow eyebrow--center">Direct Cloud Booking</span>
+          <h2 class="section-title">Book Your <em>Appointment</em></h2>
+          <p class="section-lead">Bookings save directly into our Showroom Admin Panel with an instant Reference ID — track your status live anytime!</p>
+        </div>
+
+        <div class="visit-grid">
+          <div class="map-card">
+            <div class="map-wrap">
+              <iframe title="Yamuna Prasad Krishna Kumar Jewellers map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=26.6555919,84.9184462&amp;z=17&amp;output=embed"></iframe>
+              <div class="map-pin">★ 4.8 · Opp. Punjab National Bank, Motihari</div>
+            </div>
+            <div class="visit-info">
+              <div><strong>Showroom Address</strong><p>Main Rd, opposite Punjab National Bank, Rajendra Nagar, Motihari, Bihar 845401 (MW49+69)</p></div>
+              <div><strong>Phone & Hours</strong><p><a href="tel:+919939212560" style="color:var(--emerald);font-weight:600">+91 99392 12560</a> · Open Daily 10:00 AM – 8:00 PM</p></div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <a href="https://maps.app.goo.gl/zQBFgKBeTU5KHJzg8" target="_blank" rel="noopener" class="btn btn-emerald btn-sm">Get Directions</a>
+                <a href="tel:+919939212560" class="btn btn-outline btn-sm">Call Showroom</a>
+                <button type="button" class="btn btn-outline btn-sm" id="inlineTrackBtn">Track Booking</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-card" id="bookingCardHome">
+            <h3 style="font-family:var(--font-display);font-size:1.95rem;color:var(--emerald)">Choose Booking Type</h3>
+            <p style="font-size:0.86rem;color:var(--ink-muted);margin:4px 0 14px">Select a Free Normal slot or Priority Paid VIP Lounge appointment.</p>
+
+            <!-- Normal vs VIP Selector -->
+            <div class="tier-grid" role="radiogroup" aria-label="Booking tier">
+              <button type="button" class="tier-card active" data-tier="normal" id="tierNormalBtn">
+                <strong>Normal Booking</strong>
+                <span class="tier-price">FREE</span>
+                <small>Standard showroom visit or video-call preview. Confirmed in queue.</small>
+              </button>
+              <button type="button" class="tier-card tier-card--vip" data-tier="vip" id="tierVipBtn">
+                <strong>★ VIP Priority Slot</strong>
+                <span class="tier-price" id="vipFeeDisplay">₹999</span>
+                <small>Private bridal lounge, zero wait, senior stylist &amp; pre-selected tray ready.</small>
+              </button>
+            </div>
+
+            <!-- VIP UPI QR Payment Box (hidden for Normal booking) -->
+            <div class="vip-pay-box" id="vipPayBox" hidden>
+              <div class="vip-pay-head">
+                <strong style="color:var(--wine);font-size:0.9rem">Scan &amp; Pay Exact VIP Fee: <span id="vipFeeAmount">₹999</span></strong>
+                <a id="vipUpiDeepLink" href="upi://pay?pa=nirja@pingpay&pn=Yamuna%20Prasad%20Jewellers&am=999&cu=INR" class="btn btn-gold btn-sm">Pay via UPI App</a>
+              </div>
+
+              <!-- Auto-Verify Razorpay Panel (shown automatically once Razorpay keys are set in Netlify!) -->
+              <div id="vipRazorpayPanel" hidden style="background:#fff;border:1px solid rgba(11,46,38,0.2);border-radius:8px;padding:12px 14px">
+                <div style="display:flex;align-items:center;gap:8px;color:var(--emerald);font-weight:700;font-size:0.86rem">
+                  <span>🔒</span> Instant Auto-Verified Checkout (Razorpay)
+                </div>
+                <p style="font-size:0.78rem;color:var(--ink-muted);margin-top:4px">Pay exact <strong id="rzpFeeText">₹999</strong> via UPI / GPay / PhonePe / Paytm / Card. Your VIP booking is <strong>auto-verified &amp; confirmed instantly</strong>.</p>
+              </div>
+
+              <div class="vip-qr-layout" id="vipManualQrLayout">
+                <div class="vip-qr-frame">
+                  <img id="vipQrImg" src="assets/images/vip-upi-qr.jpg" alt="Scan UPI QR code to pay VIP booking fee" />
+                  <small>Scan with any UPI App</small>
+                </div>
+                <div style="display:grid;gap:8px;width:100%">
+                  <div class="vip-upi-row">
+                    <span>UPI ID: <strong id="vipUpiText" style="color:var(--emerald)">nirja@pingpay</strong></span>
+                    <button type="button" id="copyUpiBtn" class="btn btn-outline btn-sm" style="padding:4px 10px">Copy</button>
+                  </div>
+                  <div class="field">
+                    <label for="bPaymentRef">12-Digit UTR / Transaction Ref No. *</label>
+                    <input id="bPaymentRef" type="text" inputmode="numeric" maxlength="12" pattern="[0-9]{12}" placeholder="Enter 12-digit UTR number" />
+                  </div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-radius:6px;background:rgba(11,46,38,0.07);font-size:0.84rem">
+                    <span>Fixed VIP Fee (Non-editable)</span>
+                    <strong id="vipFeeLocked" style="color:var(--wine)">₹999</strong>
+                  </div>
+                  <div class="field">
+                    <label for="bProofFile">Payment Screenshot (Recommended)</label>
+                    <input id="bProofFile" type="file" accept="image/*" style="padding:7px 9px;font-size:0.8rem" />
+                  </div>
+                </div>
+              </div>
+
+              <p class="vip-safe-note"><strong>Security Check:</strong> Duplicate UTRs are blocked automatically. Every VIP booking stays <em>Pending Verification</em> until our showroom confirms the <strong>exact full amount</strong> in our bank/UPI app. Partial or fake payments are rejected.</p>
+            </div>
+
+            <form id="bookingForm" class="form-grid">
+              <div class="field">
+                <label for="bName">Full Name *</label>
+                <input id="bName" type="text" required placeholder="e.g. Priya Sharma" />
+              </div>
+              <div class="field">
+                <label for="bPhone">Mobile Number *</label>
+                <input id="bPhone" type="tel" required placeholder="10-digit number" />
+              </div>
+              <div class="field">
+                <label for="bDate">Preferred Date</label>
+                <input id="bDate" type="date" />
+              </div>
+              <div class="field">
+                <label for="bSlot">Time Slot</label>
+                <select id="bSlot">
+                  <option>10:30 AM – 1:00 PM</option>
+                  <option>1:00 PM – 4:00 PM</option>
+                  <option>4:00 PM – 6:30 PM</option>
+                  <option>6:30 PM – 8:00 PM</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="bMode">Booking Type</label>
+                <select id="bMode">
+                  <option>In-Store Bridal Consultation</option>
+                  <option>Gold & Diamond Viewing</option>
+                  <option>Live Video-Call Shopping</option>
+                  <option>Old Gold Exchange Valuation</option>
+                  <option>Reserve Shortlisted Pieces</option>
+                  <option>Jewellery Repair / Service</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="bBudget">Approx. Budget</label>
+                <select id="bBudget">
+                  <option value="">Flexible / Decide in store</option>
+                  <option>Under ₹50,000</option>
+                  <option>₹50,000 – ₹1,50,000</option>
+                  <option>₹1,50,000 – ₹5,00,000</option>
+                  <option>₹5,00,000+ (Bridal)</option>
+                </select>
+              </div>
+              <div class="field field--full">
+                <label for="bNote">Requirements / Selected Design</label>
+                <textarea id="bNote" rows="2" placeholder="Mention designs, wedding date, weight range, or questions..."></textarea>
+              </div>
+              <div class="field field--full">
+                <button type="submit" class="btn btn-gold" style="width:100%" id="bSubmitBtn">Confirm Booking Now</button>
+              </div>
+            </form>
+
+            <div class="booking-confirm" id="bookingConfirm" hidden></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========================================================================
+       Footer
+       ======================================================================== -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="brand" style="margin-bottom:12px">
+            <span class="brand__crest">YP</span>
+            <span class="brand__text">
+              <span class="brand__name" style="color:var(--ink-light)">Yamuna Prasad Krishna Kumar</span>
+              <span class="brand__sub" style="color:var(--gold-light)">Jewellers · Motihari</span>
+            </span>
+          </div>
+          <p style="font-size:0.86rem;line-height:1.65">यमुना प्रसाद कृष्ण कुमार ज्वैलर्स — North Bihar's trusted fine gold, diamond, bridal, and silver destination on Main Rd, Rajendra Nagar.</p>
+        </div>
+
+        <div>
+          <h4>Collections</h4>
+          <ul>
+            <li><a href="#collections" data-nav-cat="bridal">Bridal Sets</a></li>
+            <li><a href="#collections" data-nav-cat="gold">22K Gold Jewellery</a></li>
+            <li><a href="#collections" data-nav-cat="diamond">Diamonds</a></li>
+            <li><a href="#collections" data-nav-cat="earrings">Jhumkas & Earrings</a></li>
+            <li><a href="#collections" data-nav-cat="silver">Silver & Pooja Items</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4>Quick Links</h4>
+          <ul>
+            <li><a href="#films">Watch the Sparkle</a></li>
+            <li><a href="#calculator">Gold Rate & Exchange</a></li>
+            <li><a href="#showroom">Real Showroom Photos</a></li>
+            <li><a href="#reviews">4.8★ Google Reviews</a></li>
+            <li><a href="#faq">FAQs</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4>Visit & Payments</h4>
+          <p style="font-size:0.85rem">Main Rd, opp. Punjab National Bank, Rajendra Nagar, Motihari, Bihar 845401<br />Daily: 10 AM – 8 PM · <a href="tel:+919939212560" style="color:var(--gold-light)">+91 99392 12560</a></p>
+          <div class="pay-row">
+            <span class="pay-chip">Credit Card</span>
+            <span class="pay-chip">Debit Card</span>
+            <span class="pay-chip">Google Pay</span>
+            <span class="pay-chip">NFC Pay</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© <span id="yearNow">2026</span> Yamuna Prasad Krishna Kumar Jewellers, Motihari.</span>
+        <span>Website by <strong style="color:var(--gold-light)">Niraj Sah</strong> · <a href="mailto:nirja0620@gmail.com" style="color:var(--gold-light);text-decoration:underline;text-underline-offset:3px">nirja0620@gmail.com</a></span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Booking Popup Modal (Opens cleanly anywhere on the site!) -->
+  <div class="modal-backdrop" id="bookingModal" hidden>
+    <div class="modal-card modal-card--booking" role="dialog" aria-modal="true" aria-label="Book showroom appointment">
+      <button type="button" class="modal-close" id="closeBookingModal" aria-label="Close booking popup">×</button>
+      <div class="booking-popup-head">
+        <span class="eyebrow">Instant Cloud Booking</span>
+        <h3>Book Your <em>Showroom Visit</em></h3>
+        <p>Choose a Free Normal slot or Priority Paid VIP Lounge appointment — saved straight to our showroom system.</p>
+      </div>
+      <div id="bookingModalSlot"></div>
+    </div>
+  </div>
+
+  <!-- Live Gold Rate Card Modal -->
+  <div class="modal-backdrop" id="rateModal" hidden>
+    <div class="modal-card modal-card--sm">
+      <button type="button" class="modal-close" data-close="rateModal">×</button>
+      <span class="eyebrow">Live Showroom Board</span>
+      <h3 class="section-title" style="font-size:2rem">Today's <em>Gold & Silver</em> Rates</h3>
+      <p style="font-size:0.82rem;color:var(--ink-muted);margin-top:4px" id="rateModalUpdated">Synced live from our Admin Panel</p>
+      <div class="rate-modal-grid" id="rateModalGrid"></div>
+      <a href="#calculator" class="btn btn-emerald" style="width:100%" data-close="rateModal">Open Budget & Exchange Calculator</a>
+    </div>
+  </div>
+
+  <!-- Track My Booking Modal -->
+  <div class="modal-backdrop" id="trackModal" hidden>
+    <div class="modal-card modal-card--sm">
+      <button type="button" class="modal-close" data-close="trackModal">×</button>
+      <span class="eyebrow">Booking Status</span>
+      <h3 class="section-title" style="font-size:2rem">Track Your <em>Booking</em></h3>
+      <p style="font-size:0.84rem;color:var(--ink-muted);margin:6px 0 16px">For your privacy, enter both your exact <strong>Booking ID</strong> (e.g. <code>YPKK-A1B234</code>) and the <strong>last 4 digits</strong> of your mobile number.</p>
+      <form id="trackForm" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(120px, 1fr));gap:8px">
+        <input id="trackInput" type="text" required placeholder="YPKK-AB1234" style="padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--ivory)" />
+        <input id="trackLast4" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required placeholder="Last 4 digits" style="padding:11px 10px;border:1px solid var(--line);border-radius:8px;background:var(--ivory)" />
+        <button type="submit" class="btn btn-emerald btn-sm">Check</button>
+      </form>
+      <div id="trackResults" style="margin-top:16px;display:grid;gap:10px"></div>
+    </div>
+  </div>
+
+  <!-- Quick-View Product Modal -->
+  <div class="modal-backdrop" id="productModal" hidden>
+    <div class="modal-card">
+      <button type="button" class="modal-close" data-close="productModal">×</button>
+      <div class="modal-split">
+        <img id="pmImg" src="" alt="" />
+        <div class="modal-body">
+          <span class="eyebrow" id="pmCat"></span>
+          <h3 id="pmTitle" style="font-family:var(--font-display);font-size:2rem;line-height:1.1"></h3>
+          <div style="font-size:1.45rem;font-weight:700;color:var(--emerald)" id="pmPrice"></div>
+          <p style="font-size:0.88rem;color:var(--ink-muted)" id="pmDesc"></p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:0.82rem">
+            <div><span style="color:var(--ink-soft);display:block;font-size:.66rem;text-transform:uppercase">Purity</span><strong id="pmPurity"></strong></div>
+            <div><span style="color:var(--ink-soft);display:block;font-size:.66rem;text-transform:uppercase">Weight</span><strong id="pmWeight"></strong></div>
+            <div><span style="color:var(--ink-soft);display:block;font-size:.66rem;text-transform:uppercase">Making %</span><strong id="pmMaking"></strong></div>
+            <div><span style="color:var(--ink-soft);display:block;font-size:.66rem;text-transform:uppercase">Availability</span><strong id="pmStock"></strong></div>
+          </div>
+          <button type="button" class="btn btn-gold" id="pmBookBtn">Reserve / Book Viewing</button>
+          <button type="button" class="btn btn-outline" id="pmSaveBtn">Add to Shortlist</button>
+          <a id="pmWaLink" href="#" target="_blank" rel="noopener" class="btn btn-wa btn-sm">Optional: Ask on WhatsApp</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lightbox (Photos & Videos) -->
+  <div class="modal-backdrop" id="lightbox" hidden>
+    <div class="lightbox-box">
+      <button type="button" class="modal-close" id="lbClose">×</button>
+      <img id="lbImg" src="" alt="" hidden />
+      <video id="lbVid" controls playsinline hidden></video>
+      <p class="lightbox-cap" id="lbCap"></p>
+    </div>
+  </div>
+
+  <!-- Shortlist / Video-Call Reservation Drawer -->
+  <div class="drawer-bg" id="trayDrawer" hidden>
+    <div class="drawer">
+      <div class="drawer__head">
+        <h3>My Shortlist</h3>
+        <button type="button" id="closeTrayBtn" style="font-size:1.6rem;color:var(--emerald)">×</button>
+      </div>
+      <div class="drawer__body" id="trayItems"></div>
+      <div class="drawer__foot">
+        <button type="button" class="btn btn-gold" id="reserveTrayBtn" style="width:100%">Book Video Call / Reserve All</button>
+        <button type="button" class="btn btn-wa btn-sm" id="trayWaBtn" style="width:100%">Optional: Share on WhatsApp</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Sticky Bottom Action Bar (Hidden on Desktop) -->
+  <nav class="mobile-bottom-bar" aria-label="Mobile quick actions">
+    <a href="tel:+919939212560" class="mbb-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+      <span>Call</span>
+    </a>
+    <button type="button" class="mbb-item mbb-item--gold" data-open-booking="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <span>Book Now</span>
+    </button>
+    <a href="https://wa.me/919939212560?text=Namaste%20Yamuna%20Prasad%20Krishna%20Kumar%20Jewellers!" target="_blank" rel="noopener" class="mbb-item mbb-item--wa">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.5 0 .16 5.34.16 11.9c0 2.1.55 4.14 1.6 5.95L.06 24l6.32-1.66a11.85 11.85 0 0 0 5.68 1.45h.01c6.55 0 11.9-5.34 11.9-11.9 0-3.18-1.24-6.17-3.45-8.41z"/></svg>
+      <span>WhatsApp</span>
+    </a>
+    <button type="button" class="mbb-item" id="mbbTrackBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      <span>Track</span>
+    </button>
+  </nav>
+
+  <!-- Floating WhatsApp Quick Button (Desktop) -->
+  <a href="https://wa.me/919939212560?text=Namaste%20Yamuna%20Prasad%20Krishna%20Kumar%20Jewellers!" target="_blank" rel="noopener" class="wa-float" aria-label="Chat on WhatsApp">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.5 0 .16 5.34.16 11.9c0 2.1.55 4.14 1.6 5.95L.06 24l6.32-1.66a11.85 11.85 0 0 0 5.68 1.45h.01c6.55 0 11.9-5.34 11.9-11.9 0-3.18-1.24-6.17-3.45-8.41zM12.07 21.78h-.01a9.86 9.86 0 0 1-5.03-1.38l-.36-.21-3.75.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.25c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.13 1.03 7 2.9a9.83 9.83 0 0 1 2.9 7c0 5.45-4.44 9.87-9.9 9.87z"/></svg>
+  </a>
+
+  <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
+  <script src="script.js"></script>
+</body>
+</html>

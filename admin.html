@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <title>Showroom Cloud Admin | Yamuna Prasad Krishna Kumar Jewellers</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+
+  <!-- Login -->
+  <section class="login-wrap" id="loginScreen">
+    <div class="login-card">
+      <div class="crest">YP</div>
+      <h1>Showroom Cloud Admin</h1>
+      <p id="authSubtitle">Yamuna Prasad Krishna Kumar Jewellers · Motihari</p>
+      <form id="loginForm">
+        <div class="field" id="emailFieldWrap" hidden>
+          <label for="adminEmail">Admin Email</label>
+          <input type="email" id="adminEmail" autocomplete="username" placeholder="admin@example.com" />
+        </div>
+        <div class="field">
+          <label for="adminPassword">Admin Password</label>
+          <input type="password" id="adminPassword" required autocomplete="current-password" placeholder="Enter admin password" />
+        </div>
+        <button type="submit" class="btn btn-gold" style="width:100%" id="loginBtn">Sign In</button>
+        <p class="error-msg" id="loginError" role="alert"></p>
+      </form>
+      <div class="login-foot"><a href="index.html">← Back to Showroom Website</a></div>
+    </div>
+  </section>
+
+  <!-- Dashboard -->
+  <div id="dashboard" hidden>
+    <header class="topbar">
+      <div class="container topbar__inner">
+        <div class="topbar__brand">
+          <span class="crest crest--sm">YP</span>
+          <div>
+            <strong>YP Jewellers · Cloud Admin</strong>
+            <span>Real-time Rates · Photo Uploads · Customer Bookings</span>
+          </div>
+        </div>
+        <div class="topbar__actions">
+          <span class="live-pill" id="modePill">● Cloud Database Live</span>
+          <a href="index.html" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Open Website ↗</a>
+          <button type="button" class="btn btn-outline btn-sm" id="logoutBtn">Sign Out</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container main-content">
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">Live 22K Gold</span>
+          <strong class="kpi-val" id="kpiGold22">₹7,195/g</strong>
+          <span class="kpi-sub" id="kpiRateTime">Synced globally</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Live Catalogue</span>
+          <strong class="kpi-val" id="kpiCat">0</strong>
+          <span class="kpi-sub">Active & sold-out items</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Cloud Bookings</span>
+          <strong class="kpi-val" id="kpiTotalB">0</strong>
+          <span class="kpi-sub">Saved directly in DB</span>
+        </div>
+        <div class="kpi-card kpi-card--accent">
+          <span class="kpi-label">Pending / New</span>
+          <strong class="kpi-val" id="kpiNewB">0</strong>
+          <span class="kpi-sub">Need confirmation</span>
+        </div>
+      </section>
+
+      <nav class="tabs" role="tablist">
+        <button type="button" class="tab active" data-tab="rates">Live Gold & Silver Rates</button>
+        <button type="button" class="tab" data-tab="bookings">Customer Bookings</button>
+        <button type="button" class="tab" data-tab="catalogue">Add / Manage Photos</button>
+        <button type="button" class="tab" data-tab="settings">Banner & Settings</button>
+      </nav>
+
+      <div class="toast" id="toast" role="status"></div>
+
+      <!-- TAB 1: RATES -->
+      <section class="panel active" id="panel-rates">
+        <div class="panel-card">
+          <h2>Update Daily Bullion Rates (Global)</h2>
+          <p class="panel-sub">Saving here updates EVERY visitor's screen immediately — top bar, rate modal, calculator, and auto-calculated product prices.</p>
+          <form id="ratesForm" class="form-grid-3">
+            <div class="field"><label for="rateGold24">24K Pure Gold (₹/g)</label><input type="number" id="rateGold24" min="1" required /></div>
+            <div class="field"><label for="rateGold22">22K Gold 916 (₹/g)</label><input type="number" id="rateGold22" min="1" required /></div>
+            <div class="field"><label for="rateGold18">18K Gold (₹/g)</label><input type="number" id="rateGold18" min="1" required /></div>
+            <div class="field"><label for="rateSilver925">925 Silver (₹/g)</label><input type="number" id="rateSilver925" min="1" required /></div>
+            <div class="field"><label for="rateDefaultMaking">Default Making (%)</label><input type="number" id="rateDefaultMaking" min="0" max="35" step="0.5" required /></div>
+            <div class="field field--end"><button type="submit" class="btn btn-gold">Publish Live Rates</button></div>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB 2: BOOKINGS -->
+      <section class="panel" id="panel-bookings">
+        <div class="panel-card">
+          <div class="panel-head">
+            <div>
+              <h2>Cloud Bookings & Appointments</h2>
+              <p class="panel-sub">All website reservations save here with a Tracking ID. Update status or add a note — customers see it live under “Track Booking”.</p>
+            </div>
+            <div class="filters">
+              <input type="search" id="bSearch" placeholder="Search ID, name or phone..." />
+              <button type="button" class="btn btn-outline btn-sm" id="refreshBtn">↻ Refresh</button>
+            </div>
+          </div>
+
+          <div class="b-filter-pills" id="bookingFilterPills">
+            <button type="button" class="b-pill active" data-bf="all">All</button>
+            <button type="button" class="b-pill" data-bf="new">New</button>
+            <button type="button" class="b-pill" data-bf="confirmed">Confirmed</button>
+            <button type="button" class="b-pill" data-bf="vip">★ VIP Only</button>
+            <button type="button" class="b-pill" data-bf="completed">Completed</button>
+            <button type="button" class="b-pill" data-bf="cancelled">Cancelled</button>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Ref ID</th>
+                  <th>Customer</th>
+                  <th>Visit Details</th>
+                  <th>Requirement / Items</th>
+                  <th>Status & Reply Note</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="bookingsBody"></tbody>
+            </table>
+          </div>
+          <p class="empty-msg" id="bookingsEmpty" hidden>No bookings yet. Submit one from the main website to see it appear live here!</p>
+        </div>
+      </section>
+
+      <!-- TAB 3: CATALOGUE & PHOTO UPLOAD -->
+      <section class="panel" id="panel-catalogue">
+        <div class="panel-card" style="margin-bottom:22px">
+          <h2>Upload New Jewellery Design / Photo</h2>
+          <p class="panel-sub">Select a photo directly from your phone camera or gallery — it is automatically compressed and saved to the cloud so everyone sees it immediately.</p>
+
+          <form id="addItemForm" class="form-grid-3">
+            <div class="field"><label for="itemTitle">Design Title *</label><input type="text" id="itemTitle" required placeholder="e.g. Royal Kundan Choker" /></div>
+            <div class="field">
+              <label for="itemCategory">Category</label>
+              <select id="itemCategory">
+                <option value="bridal">Bridal Sets</option>
+                <option value="gold">Gold</option>
+                <option value="diamond">Diamonds</option>
+                <option value="earrings">Jhumkas & Earrings</option>
+                <option value="bangles">Bangles & Kadas</option>
+                <option value="silver">Silver</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="itemOccasion">Occasion</label>
+              <select id="itemOccasion">
+                <option value="bridal">Bridal</option>
+                <option value="festive">Festive</option>
+                <option value="everyday">Everyday</option>
+                <option value="gifting">Gifting</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="itemPurityKey">Rate Formula Purity</label>
+              <select id="itemPurityKey">
+                <option value="22k">22K Gold (live rate)</option>
+                <option value="18k">18K Gold / Diamond (live rate)</option>
+                <option value="24k">24K Pure Gold (live rate)</option>
+                <option value="silver">925 Silver (live rate)</option>
+              </select>
+            </div>
+            <div class="field"><label for="itemWeightGrams">Weight in Grams (for auto price)</label><input type="number" id="itemWeightGrams" min="0" step="0.1" placeholder="e.g. 14.5" /></div>
+            <div class="field"><label for="itemWeightLabel">Display Weight Text</label><input type="text" id="itemWeightLabel" placeholder="e.g. 14–16 g" /></div>
+            <div class="field"><label for="itemMakingPct">Making Charge (%)</label><input type="number" id="itemMakingPct" min="0" max="35" step="0.5" value="10" /></div>
+            <div class="field"><label for="itemStoneValue">Stone / Diamond Add-on (₹)</label><input type="number" id="itemStoneValue" min="0" step="500" value="0" /></div>
+            <div class="field"><label for="itemFixedPrice">Fixed Price Override (₹, optional)</label><input type="number" id="itemFixedPrice" min="0" step="100" value="0" /></div>
+            <div class="field">
+              <label for="itemPhotoFile">Upload Photo (Phone / PC)</label>
+              <input type="file" id="itemPhotoFile" accept="image/*" />
+            </div>
+            <div class="field"><label for="itemBadge">Badge Text</label><input type="text" id="itemBadge" value="In-Store Photo" /></div>
+            <div class="field"><label for="itemImgUrl">Or Image URL (if no file)</label><input type="text" id="itemImgUrl" placeholder="https://... or assets/images/..." /></div>
+            <div class="field field--full"><label for="itemDesc">Description</label><textarea id="itemDesc" rows="2" placeholder="Describe gold craft, stones, occasion..."></textarea></div>
+            <div class="field check-group">
+              <label><input type="checkbox" id="itemIsStore" checked /> Real In-Store Photo</label>
+              <label><input type="checkbox" id="itemFeatured" checked /> Feature at Top</label>
+            </div>
+            <div class="field field--end" style="grid-column:span 2"><button type="submit" class="btn btn-gold" id="addItemBtn">+ Upload & Publish to Website</button></div>
+          </form>
+        </div>
+
+        <div class="panel-card">
+          <h2>Manage Live Website Catalogue</h2>
+          <p class="panel-sub">Toggle In-Stock / Sold Out or Featured status instantly, or remove items.</p>
+          <div class="cat-grid" id="adminCatGrid"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: SETTINGS -->
+      <section class="panel" id="panel-settings">
+        <div class="panel-card">
+          <h2>Top Announcement Banner & Contact</h2>
+          <p class="panel-sub">Update the emerald heritage strip text shown at the very top of your website.</p>
+          <form id="settingsForm" class="form-grid-3">
+            <div class="field field--full"><label for="setAnnouncement">Announcement Bar Text</label><input type="text" id="setAnnouncement" /></div>
+            <div class="field"><label for="setPhoneDisplay">Display Phone</label><input type="text" id="setPhoneDisplay" /></div>
+            <div class="field"><label for="setPhoneWa">WhatsApp Number (with 91)</label><input type="text" id="setPhoneWa" /></div>
+            <div class="field"><label for="setVipFee">VIP Booking Fee (₹)</label><input type="number" id="setVipFee" min="0" step="1" /></div>
+            <div class="field"><label for="setUpiId">UPI ID for VIP Payment</label><input type="text" id="setUpiId" placeholder="e.g. nirja@pingpay" /></div>
+            <div class="field"><label for="setQrFile">Replace UPI QR Image (optional)</label><input type="file" id="setQrFile" accept="image/*" /></div>
+            <div class="field field--full" id="rzpStatusBox" style="padding:12px 14px;border-radius:8px;border:1px solid var(--line);background:var(--ivory);font-size:0.84rem">
+              Checking Razorpay Auto-Verify status...
+            </div>
+            <div class="field field--end" style="grid-column:1 / -1"><button type="submit" class="btn btn-gold">Save Settings, VIP Fee &amp; QR</button></div>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
+  <script src="admin.js"></script>
+</body>
+</html>
