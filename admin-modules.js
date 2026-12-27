@@ -29,6 +29,8 @@
   let exRows = [];
   let billPeriod = 'all'; // 'all' | 'today' | 'month'
   let selectedOwnerStaff = '';
+  let isViewingSavedBill = false;
+  let billNoManualEdit = false;
 
   function formatIstDateTime(ts) {
     if (!ts) return '—';
@@ -211,7 +213,7 @@
     { name: 'Silver Baby Nazariya / Bangles', purityKey: 'silver925', hsn: '7114' }
   ];
 
-  const ITEM_FIELD_ORDER = ['desc', 'purityKey', 'hsn', 'huid', 'grossWt', 'lessWt', 'rate', 'makingType', 'makingVal', 'stone', 'huidFee', 'disc'];
+  const ITEM_FIELD_ORDER = ['desc', 'purityKey', 'hsn', 'huid', 'grossWt', 'lessWt', 'makingType', 'makingVal', 'stone', 'huidFee', 'disc'];
 
   function findPreset(name) {
     const q = String(name || '').trim().toLowerCase();
@@ -810,14 +812,18 @@
     if ($('billActorBadge')) {
       $('billActorBadge').textContent = `Billed By: ${admin.staffId || String(admin.role || 'STAFF').toUpperCase()}${admin.fullName ? ' · ' + admin.fullName : ''}`;
     }
-    if ($('billNo') && !$('billNo').value) {
+    if ($('billNo') && !isViewingSavedBill && !billNoManualEdit) {
       $('billNo').value = nextInvoiceNumber($('billType')?.value || 'tax_invoice');
     }
-    // Fix row 1 rate/making mismatch when live DB rates finish loading after initial render
-    if (!ratesSyncedOnce && r.gold22 && billRows.length === 1 && !billRows[0]._touched) {
-      billRows[0].rate = rateForPurity(billRows[0].purityKey || '22k');
-      billRows[0].makingVal = Number(r.defaultMaking ?? billRows[0].makingVal);
-      billRows[0].huidFee = Number(s.huidChargeDefault ?? 45);
+    // Always keep untouched live bills synced to current DB gold/silver rates
+    if (!isViewingSavedBill && r.gold22) {
+      billRows.forEach((row) => {
+        row.rate = rateForPurity(row.purityKey || '22k');
+        if (!row._touched) {
+          row.makingVal = Number(r.defaultMaking ?? row.makingVal);
+          row.huidFee = Number(s.huidChargeDefault ?? 45);
+        }
+      });
       ratesSyncedOnce = true;
     }
     // Populate live in-stock picker
@@ -888,7 +894,8 @@
       const grossWt = Math.max(0, Number(row.grossWt) || 0);
       const lessWt = Math.min(grossWt, Math.max(0, Number(row.lessWt) || 0));
       const netWt = Math.max(0, grossWt - lessWt);
-      const rate = Math.max(0, Number(row.rate) || 0);
+      // Lock rate to LIVE showroom rate for all new bills (keep saved rate only when reprinting historical bill)
+      const rate = isViewingSavedBill ? Math.max(0, Number(row.rate) || 0) : rateForPurity(row.purityKey || '22k');
       const metal = netWt * rate;
       const mVal = Math.max(0, Number(row.makingVal) || 0);
       const making = row.makingType === 'pg' ? netWt * mVal
@@ -998,8 +1005,8 @@
             <div class="bic-net-pill" id="bicNet_${idx}">0.00 g</div>
           </div>
           <div class="bic-f">
-            <label for="br_${idx}_rate">Rate (₹/g)</label>
-            <input id="br_${idx}_rate" type="number" min="0" data-br="${idx}" data-k="rate" value="${row.rate}" />
+            <label>Live Rate (₹/g)</label>
+            <div class="bic-rate-pill" id="bicRate_${idx}">${inr(row.rate)}/g<small>${isViewingSavedBill ? '● SAVED BILL' : '● LIVE LOCKED'}</small></div>
           </div>
           <div class="bic-f">
             <label for="br_${idx}_makingVal">Making Charge</label>
@@ -1060,6 +1067,8 @@
     calc.lines.forEach((row, idx) => {
       const nt = $(`bicNet_${idx}`);
       if (nt) nt.textContent = `${row.netWt.toFixed(2)} g`;
+      const rp = $(`bicRate_${idx}`);
+      if (rp) rp.innerHTML = `${inr(row.rate)}/g<small>${isViewingSavedBill ? '● SAVED BILL' : '● LIVE LOCKED'}</small>`;
       const tt = $(`bicTotal_${idx}`);
       if (tt) tt.textContent = inr(row.taxable);
     });
@@ -1114,7 +1123,7 @@
             <td class="num"><strong>${r.netWt.toFixed(2)}</strong></td>
             <td class="num">${inr(r.rate)}</td><td class="num">${inr(r.metal)}</td>
             <td class="num">${inr(r.making)} <small>(${mkLbl})</small></td>
-            <td class="num">${inr(r.stone + r.huidFee)}</td>
+            <td class="num">${inr(r.stone + r.huidFee)}${r.stone > 0 && r.huidFee > 0 ? `<br><small>(${inr(r.stone)}+${inr(r.huidFee)})</small>` : ''}</td>
             <td class="num">${r.disc > 0 ? '−' + inr(r.disc) : '—'}</td>
             <td class="num"><strong>${inr(r.taxable)}</strong></td>
           </tr>
@@ -1154,6 +1163,8 @@
       `;
     }
     if ($('pbTotals')) {
+      const subtotalBeforeDisc = calc.metalSum + calc.makingSum + calc.stoneSum + calc.huidFeeSum;
+      const totalDisc = calc.rowDiscSum + calc.overallDisc;
       const gstRows = calc.billType === 'tax_invoice'
         ? (calc.isInterstate
           ? `<div class="bt-row"><span>IGST (${calc.separate ? `${calc.metalGstPct}% / ${calc.makingGstPct}%` : `${calc.metalGstPct}%`})</span><strong>${inr(calc.igst)}</strong></div>`
@@ -1162,7 +1173,11 @@
         : `<div class="bt-row"><span><em>Non-GST ${calc.billType === 'estimate' ? 'Estimate' : 'Advance Receipt'}</em></span><span>—</span></div>`;
       $('pbTotals').innerHTML = `
         <div class="bt-row"><span>Net Weight Total</span><strong>${calc.netSum.toFixed(2)} g</strong></div>
-        <div class="bt-row"><span>Taxable Value${calc.overallDisc > 0 ? ` (after −${inr(calc.overallDisc)} disc)` : ''}</span><strong>${inr(calc.taxableTotal)}</strong></div>
+        ${totalDisc > 0 ? `<div class="bt-row"><span>Subtotal (Before Discount)</span><strong>${inr(subtotalBeforeDisc)}</strong></div>` : ''}
+        ${calc.rowDiscSum > 0 ? `<div class="bt-row" style="color:#065f46"><span>Less: Item Discount</span><strong>− ${inr(calc.rowDiscSum)}</strong></div>` : ''}
+        ${calc.overallDisc > 0 ? `<div class="bt-row" style="color:#065f46"><span>Less: Bill Discount</span><strong>− ${inr(calc.overallDisc)}</strong></div>` : ''}
+        ${totalDisc > 0 ? `<div class="bt-row" style="color:#065f46;font-size:.78rem;background:#ecfdf5;padding:3px 6px;border-radius:4px"><span><strong>Total Discount Applied</strong></span><strong>− ${inr(totalDisc)}</strong></div>` : ''}
+        <div class="bt-row"><span>Taxable Value</span><strong>${inr(calc.taxableTotal)}</strong></div>
         ${gstRows}
         ${calc.exCredit > 0 ? `<div class="bt-row"><span>Less: Old Exchange</span><strong>− ${inr(calc.exCredit)}</strong></div>` : ''}
         ${calc.roundOff !== 0 ? `<div class="bt-row"><span>Round Off</span><span>${calc.roundOff > 0 ? '+' : ''}₹${calc.roundOff.toFixed(2)}</span></div>` : ''}
@@ -1290,6 +1305,8 @@
 
   function loadBillIntoBuilder(inv) {
     if (!inv) return;
+    isViewingSavedBill = true;
+    billNoManualEdit = true;
     $('billType').value = inv.bill_type || 'tax_invoice';
     $('billNo').value = inv.invoice_no || '';
     $('billDate').value = inv.invoice_date || todayStr();
@@ -1341,6 +1358,8 @@
   }
 
   function resetBlankBill() {
+    isViewingSavedBill = false;
+    billNoManualEdit = false;
     const t = $('billType')?.value || 'tax_invoice';
     $('billNo').value = nextInvoiceNumber(t);
     $('billDate').value = todayStr();
@@ -1692,7 +1711,10 @@
       if (del) { exRows.splice(Number(del.dataset.exDel), 1); renderBill(); }
     });
 
+    $('billNo')?.addEventListener('input', () => { billNoManualEdit = true; updateBillComputedUI(); });
     $('billType')?.addEventListener('change', () => {
+      isViewingSavedBill = false;
+      billNoManualEdit = false;
       $('billNo').value = nextInvoiceNumber($('billType').value);
       updateBillComputedUI();
     });
