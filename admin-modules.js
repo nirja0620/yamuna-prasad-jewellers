@@ -1381,9 +1381,31 @@
     });
     $('closeQrModal')?.addEventListener('click', () => { $('qrModal').hidden = true; });
 
+    $('invPhotoFile')?.addEventListener('change', (e) => {
+      const f = e.target.files?.[0];
+      const pv = $('invPhotoPreview');
+      if (!pv) return;
+      if (!f) { pv.hidden = true; pv.removeAttribute('src'); return; }
+      pv.src = URL.createObjectURL(f);
+      pv.hidden = false;
+    });
+
     $('invForm')?.addEventListener('submit', async (e) => {
       e.preventDefault();
+      const btn = $('invForm').querySelector('button[type="submit"]');
+      const orig = btn?.textContent || '+ Add Stock Item';
+      if (btn) { btn.disabled = true; btn.textContent = 'Uploading...'; }
       try {
+        let photoUrl = '';
+        const file = $('invPhotoFile')?.files?.[0];
+        if (file && typeof ctx().compressImage === 'function') {
+          const compressed = await ctx().compressImage(file, 1000, 0.82);
+          const up = await ctx().api('/api/admin/upload', {
+            method: 'POST',
+            body: JSON.stringify({ dataUrl: compressed })
+          });
+          photoUrl = up.url || '';
+        }
         await ctx().api('/api/admin/inventory', {
           method: 'POST',
           body: JSON.stringify({
@@ -1397,15 +1419,17 @@
             huid: $('invHuid').value.trim(),
             status: $('invStatus').value,
             addedDate: $('invAddedDate').value || todayStr(),
-            photoUrl: $('invPhotoUrl').value.trim(),
+            photoUrl,
             note: $('invNote').value.trim()
           })
         });
         $('invForm').reset();
+        if ($('invPhotoPreview')) { $('invPhotoPreview').hidden = true; $('invPhotoPreview').removeAttribute('src'); }
         $('invAddedDate').value = todayStr();
         await ctx().loadOverview();
-        ctx().toast('Inventory item added & logged!');
+        ctx().toast('Inventory item & photo saved to cloud!');
       } catch (err) { ctx().toast(err.message, true); }
+      finally { if (btn) { btn.disabled = false; btn.textContent = orig; } }
     });
 
     $('invBody')?.addEventListener('change', async (e) => {

@@ -571,8 +571,9 @@
             </div>
             <div class="field"><label for="invAddedDate">Stock Added Date</label><input type="date" id="invAddedDate" /></div>
             <div class="field">
-              <label for="invPhotoUrl">Photo URL (optional)</label>
-              <input type="text" id="invPhotoUrl" placeholder="assets/images/real-products/..." />
+              <label for="invPhotoFile">Upload Photo (Phone / PC)</label>
+              <input type="file" id="invPhotoFile" accept="image/*" />
+              <img id="invPhotoPreview" class="inv-thumb" style="width:56px;height:56px;margin-top:4px" hidden alt="Stock photo preview" />
               <span class="size-hint">Best size: 1000 × 1000 px (1:1 square)</span>
             </div>
             <div class="field"><label for="invNote">Note / Counter Tray</label><input type="text" id="invNote" placeholder="e.g. Counter A, Tray 2" /></div>

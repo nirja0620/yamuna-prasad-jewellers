@@ -120,7 +120,7 @@
   async function loadOverview() {
     state = await api('/api/admin/overview');
     state.bookings = state.bookings || state.enquiries || [];
-    window.YPKK_ADMIN = { state, api, toast, esc, safeUrl, loadOverview };
+    window.YPKK_ADMIN = { state, api, toast, esc, safeUrl, loadOverview, compressImage };
     renderAll();
     if (typeof window.ypkkRenderModules === 'function') window.ypkkRenderModules();
   }
