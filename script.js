@@ -223,6 +223,19 @@
     if ($('exUpdatedStamp')) $('exUpdatedStamp').textContent = updatedTxt;
     if ($('rateModalUpdated')) $('rateModalUpdated').textContent = updatedTxt;
     if ($('openRateModalBtn')) $('openRateModalBtn').title = updatedTxt;
+
+    // Ready-to-Ship Privilege / Slow-Stock Promo Band (Admin-Controlled!)
+    const promoBand = $('promoVaultBand');
+    const promoCount = CATALOGUE.filter((x) => x.isPromo && x.inStock !== false).length;
+    if (promoBand) {
+      promoBand.hidden = SETTINGS.promoEnabled === false;
+      if ($('promoVaultTag')) $('promoVaultTag').textContent = SETTINGS.promoTag || 'Limited Pieces · Ready Today';
+      if ($('promoVaultTitle')) $('promoVaultTitle').textContent = SETTINGS.promoTitle || 'Festive Privilege on Selected Showroom Pieces';
+      if ($('promoVaultSub')) $('promoVaultSub').textContent = SETTINGS.promoSub || 'Special making-charge privilege & instant Motihari pickup on curated ready-to-wear designs.';
+      if ($('viewPromoItemsBtn')) {
+        $('viewPromoItemsBtn').textContent = promoCount > 0 ? `View ${promoCount} Special Offer${promoCount > 1 ? 's' : ''} →` : 'View Collection →';
+      }
+    }
     $('rateModalGrid').innerHTML = [
       ['24K Pure Gold', `${inr(RATES.gold24)}/g`, `${inr(RATES.gold24 * 10)} / 10g`],
       ['22K Gold (916)', `${inr(RATES.gold22)}/g`, `${inr(RATES.gold22 * 10)} / 10g`],
@@ -297,11 +310,48 @@
   startAutoSlide();
 
   /* -------------------------------------------------------------------------
+     Grand Editorial Campaign Ad Slider (PC Chandra–Inspired, GPU Smooth)
+     ------------------------------------------------------------------------- */
+  const cSlides = Array.from(document.querySelectorAll('.camp-slide'));
+  const cDots = Array.from(document.querySelectorAll('.camp-dot'));
+  let cActive = 0;
+  let cTimer = null;
+  function showCampSlide(i) {
+    if (cSlides.length === 0) return;
+    cActive = (i + cSlides.length) % cSlides.length;
+    cSlides.forEach((s, idx) => s.classList.toggle('active', idx === cActive));
+    cDots.forEach((d, idx) => d.classList.toggle('active', idx === cActive));
+  }
+  function startCampAuto() {
+    clearInterval(cTimer);
+    if (cSlides.length > 1) cTimer = setInterval(() => showCampSlide(cActive + 1), 6000);
+  }
+  cDots.forEach((d) => d.addEventListener('click', () => { showCampSlide(Number(d.dataset.cgoto)); startCampAuto(); }));
+  $('campPrev')?.addEventListener('click', () => { showCampSlide(cActive - 1); startCampAuto(); });
+  $('campNext')?.addEventListener('click', () => { showCampSlide(cActive + 1); startCampAuto(); });
+  startCampAuto();
+  document.querySelectorAll('[data-camp-cat]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setCategory(btn.dataset.campCat);
+      $('collections')?.scrollIntoView({ behavior: 'smooth' });
+    });
+  });
+  $('campPromoJumpBtn')?.addEventListener('click', () => {
+    const hasPromo = CATALOGUE.some((x) => x.isPromo);
+    setCategory(hasPromo ? 'promo' : 'all');
+    $('collections')?.scrollIntoView({ behavior: 'smooth' });
+  });
+  $('campExBtn')?.addEventListener('click', () => {
+    document.querySelector('[data-calc-tab="exchange"]')?.click();
+  });
+
+  /* -------------------------------------------------------------------------
      Render Filterable & Sortable Product Grid (BlueStone Style)
      ------------------------------------------------------------------------- */
   function getFilteredItems() {
     let list = CATALOGUE.filter((item) => {
-      if (filters.cat !== 'all' && item.category !== filters.cat) return false;
+      if (filters.cat === 'promo' && !item.isPromo) return false;
+      if (filters.cat !== 'all' && filters.cat !== 'promo' && item.category !== filters.cat) return false;
       if (filters.occasion !== 'all' && item.occasion !== filters.occasion) return false;
       if (filters.purity !== 'all' && item.purityKey !== filters.purity) return false;
       if (filters.search) {
@@ -338,8 +388,8 @@
       const price = calcItemPrice(item);
       const saved = tray.includes(item.id);
       const sold = item.inStock === false;
-      const badgeCls = sold ? 'p-badge p-badge--sold' : (item.isStore ? 'p-badge p-badge--store' : 'p-badge');
-      const badgeTxt = sold ? 'Sold Out' : (item.badge || 'Showroom');
+      const badgeCls = sold ? 'p-badge p-badge--sold' : (item.isPromo ? 'p-badge p-badge--promo' : (item.isStore ? 'p-badge p-badge--store' : 'p-badge'));
+      const badgeTxt = sold ? 'Sold Out' : (item.isPromo ? (item.promoLabel || 'Special Offer') : (item.badge || 'Showroom'));
       const waMsg = `Namaste Yamuna Prasad Krishna Kumar Jewellers, I want details for: ${item.title} (${item.purity}, ${item.weightLabel}).`;
 
       return `
@@ -402,6 +452,11 @@
   }
 
   document.querySelectorAll('#categoryPills .pill-btn').forEach((p) => p.addEventListener('click', () => setCategory(p.dataset.cat)));
+  $('viewPromoItemsBtn')?.addEventListener('click', () => {
+    const hasPromo = CATALOGUE.some((x) => x.isPromo);
+    setCategory(hasPromo ? 'promo' : 'all');
+    $('collections')?.scrollIntoView({ behavior: 'smooth' });
+  });
   document.querySelectorAll('[data-quick-cat], [data-nav-cat]').forEach((el) => {
     el.addEventListener('click', () => {
       const cat = el.dataset.quickCat || el.dataset.navCat;

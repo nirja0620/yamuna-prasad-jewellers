@@ -302,6 +302,115 @@
     </section>
 
     <!-- ======================================================================
+         Grand Editorial Advertisement Section (PC Chandra–Inspired Layout)
+         Clean, full-width, ultra-smooth GPU crossfade — top header unchanged!
+         ====================================================================== -->
+    <section class="campaign-showcase" id="campaignAds" aria-label="Featured jewellery campaigns">
+      <!-- 1. Giant Full-Bleed Editorial Ad Slider -->
+      <div class="camp-banner" id="campBanner">
+        <div class="camp-slide active" data-cslide="0">
+          <img src="assets/images/hero-gold-bridal.jpg" alt="Royal 22K Gold Bridal Collection campaign" loading="lazy" decoding="async" />
+          <div class="camp-slide__scrim"></div>
+          <div class="container camp-slide__content">
+            <span class="camp-eyebrow">Handpicked for the Wedding Season</span>
+            <h2 class="camp-title">ROYAL 22K BRIDAL<br />SIGNATURE EDIT</h2>
+            <p class="camp-sub">Timeless Rani Haars, sculpted temple kadas &amp; heirloom polki suites — crafted for unforgettable moments in Motihari.</p>
+            <div class="camp-ctas">
+              <button type="button" class="camp-pill camp-pill--gold" data-camp-cat="bridal">Explore Bridal <span class="camp-arr">↗</span></button>
+              <a href="#book" class="camp-pill camp-pill--ghost" data-open-booking="true">Book Private Viewing</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="camp-slide" data-cslide="1">
+          <img src="assets/images/cat-halo-ring.jpg" alt="Certified Solitaire Diamond Collection campaign" loading="lazy" decoding="async" />
+          <div class="camp-slide__scrim"></div>
+          <div class="container camp-slide__content">
+            <span class="camp-eyebrow">Forever Sparkling · New Arrivals</span>
+            <h2 class="camp-title">SOLITAIRE &amp; DIAMOND<br />LUMINOUS VAULT</h2>
+            <p class="camp-sub">Brilliant-cut engagement rings, pavé pendants &amp; modern everyday diamonds crafted in hallmarked 18K gold.</p>
+            <div class="camp-ctas">
+              <button type="button" class="camp-pill camp-pill--gold" data-camp-cat="diamond">Explore Diamonds <span class="camp-arr">↗</span></button>
+              <a href="#book" class="camp-pill camp-pill--ghost" data-open-booking="true">Live Video Preview</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="camp-slide" data-cslide="2">
+          <img src="assets/images/editorial-gold-drape.jpg" alt="Festive Gold Privilege & New Arrivals campaign" loading="lazy" decoding="async" />
+          <div class="camp-slide__scrim"></div>
+          <div class="container camp-slide__content">
+            <span class="camp-eyebrow">Curated Showroom Privilege</span>
+            <h2 class="camp-title">FESTIVE GOLD &amp;<br />NEW ARRIVALS 2026</h2>
+            <p class="camp-sub">Discover fresh showroom launches alongside selected ready-to-wear pieces with special making-charge privilege.</p>
+            <div class="camp-ctas">
+              <button type="button" class="camp-pill camp-pill--gold" data-camp-cat="gold">View Gold Edit <span class="camp-arr">↗</span></button>
+              <button type="button" class="camp-pill camp-pill--ghost" id="campPromoJumpBtn">Special Offers</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="container camp-controls">
+          <div class="camp-dots" role="tablist" aria-label="Campaign slides">
+            <button type="button" class="camp-dot active" data-cgoto="0" aria-label="Campaign 1"></button>
+            <button type="button" class="camp-dot" data-cgoto="1" aria-label="Campaign 2"></button>
+            <button type="button" class="camp-dot" data-cgoto="2" aria-label="Campaign 3"></button>
+          </div>
+          <div class="camp-arrows">
+            <button type="button" class="camp-arrow" id="campPrev" aria-label="Previous campaign">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <button type="button" class="camp-arrow" id="campNext" aria-label="Next campaign">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Clean Asymmetric Editorial Split Cards (Admin Promo + New Gold) -->
+      <div class="container camp-split-wrap">
+        <article class="camp-card camp-card--split">
+          <div class="camp-card__media">
+            <img src="assets/images/cat-dark-bangles.jpg" alt="Exclusive 22K Gold Bangles and Kadas" loading="lazy" decoding="async" />
+          </div>
+          <div class="camp-card__body">
+            <span class="camp-eyebrow camp-eyebrow--dark">A Little More to Love</span>
+            <h3>Exclusive 22KT Collection</h3>
+            <p>Sculpted temple kadas, bridal stacks &amp; heirloom necklaces with transparent live counter pricing.</p>
+            <button type="button" class="camp-link" data-camp-cat="bangles">Explore Bangles <span>→</span></button>
+          </div>
+        </article>
+
+        <article class="camp-card camp-card--split camp-card--promo" id="promoVaultBand">
+          <div class="camp-card__media">
+            <img src="assets/images/cat-gold-necklace.jpg" alt="Ready-to-ship showroom privilege jewellery" loading="lazy" decoding="async" />
+          </div>
+          <div class="camp-card__body">
+            <span class="promo-vault-tag" id="promoVaultTag">Limited Pieces · Ready Today</span>
+            <h3 id="promoVaultTitle">Festive Privilege on Selected Showroom Pieces</h3>
+            <p id="promoVaultSub">Special making-charge privilege &amp; instant Motihari pickup on curated ready-to-wear designs.</p>
+            <button type="button" class="camp-link camp-link--gold" id="viewPromoItemsBtn">View Special Offers <span>→</span></button>
+          </div>
+        </article>
+      </div>
+
+      <!-- 3. Full-Width Bespoke & Exchange Strip -->
+      <div class="camp-wide-strip">
+        <img src="assets/images/editorial-showroom.jpg" alt="Yamuna Prasad Krishna Kumar Jewellers bespoke bridal showroom" loading="lazy" decoding="async" />
+        <div class="camp-wide-strip__scrim"></div>
+        <div class="container camp-wide-strip__content">
+          <span class="camp-eyebrow">Personalized Craftsmanship &amp; Exchange</span>
+          <h2>CRAFTED JUST FOR YOUR STORY</h2>
+          <p>Custom bridal sets made to order (locked or open rate) &amp; transparent old gold exchange right at our Rajendra Nagar showroom.</p>
+          <div class="camp-ctas">
+            <a href="#calculator" class="camp-pill camp-pill--gold" id="campExBtn">Estimate Old Gold <span class="camp-arr">↗</span></a>
+            <a href="#book" class="camp-pill camp-pill--ghost" data-open-booking="true">Book Consultation</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
          Signature Collection with BlueStone-style Facets & Live Pricing
          ====================================================================== -->
     <section class="section section--ivory" id="collections">
@@ -318,6 +427,7 @@
         <div class="filter-toolbar">
           <div class="filter-pills" id="categoryPills">
             <button type="button" class="pill-btn active" data-cat="all">All</button>
+            <button type="button" class="pill-btn pill-btn--promo" data-cat="promo">★ Special Offers</button>
             <button type="button" class="pill-btn" data-cat="bridal">Bridal</button>
             <button type="button" class="pill-btn" data-cat="gold">Gold</button>
             <button type="button" class="pill-btn" data-cat="diamond">Diamonds</button>

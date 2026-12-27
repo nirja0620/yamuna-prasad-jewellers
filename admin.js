@@ -143,6 +143,10 @@
     $('setPhoneWa').value = s.phoneWa || '919939212560';
     if ($('setVipFee')) $('setVipFee').value = s.vipFee ?? 999;
     if ($('setUpiId')) $('setUpiId').value = s.upiId || 'nirja@pingpay';
+    if ($('setPromoEnabled')) $('setPromoEnabled').checked = s.promoEnabled !== false;
+    if ($('setPromoTag')) $('setPromoTag').value = s.promoTag || 'Limited Pieces · Ready Today';
+    if ($('setPromoTitle')) $('setPromoTitle').value = s.promoTitle || 'Festive Privilege on Selected Showroom Pieces';
+    if ($('setPromoSub')) $('setPromoSub').value = s.promoSub || '';
     const rzpBox = $('rzpStatusBox');
     if (rzpBox) {
       rzpBox.innerHTML = state.razorpayEnabled
@@ -244,13 +248,14 @@
       <article class="cat-card">
         <img src="${esc(safeUrl(it.img))}" alt="${esc(it.title)}" onerror="this.src='assets/images/shop-gallery-1.jpg'" />
         <div class="cat-card__body">
-          <span class="cat-card__meta">${esc(it.catLabel || it.category)} · ${esc(it.purityKey?.toUpperCase() || '')} · ${it.inStock === false ? 'SOLD OUT' : 'IN STOCK'}</span>
+          <span class="cat-card__meta">${esc(it.catLabel || it.category)} · ${esc(it.purityKey?.toUpperCase() || '')} · ${it.inStock === false ? 'SOLD OUT' : 'IN STOCK'}${it.isPromo ? ' · ★ OFFER' : ''}</span>
           <strong>${esc(it.title)}</strong>
-          <small style="color:var(--muted)">${esc(it.weightLabel || it.weightGrams + ' g')} · Making ${it.makingPct ?? 10}%</small>
-          <div class="cat-card__btns">
-            <button type="button" class="btn btn-outline btn-sm" data-toggle-stock="${esc(it.id)}" data-cur="${it.inStock !== false}">${it.inStock === false ? 'Mark Available' : 'Mark Sold Out'}</button>
-            <button type="button" class="btn btn-danger" data-del-cat="${esc(it.id)}">Delete</button>
+          <small style="color:var(--muted)">${esc(it.weightLabel || it.weightGrams + ' g')} · Making ${it.makingPct ?? 10}%${it.huid ? ` · HUID ${esc(it.huid)}` : ''}</small>
+          <div class="cat-card__btns" style="grid-template-columns:1fr 1fr">
+            <button type="button" class="btn btn-outline btn-sm" data-toggle-promo="${esc(it.id)}" data-cur="${Boolean(it.isPromo)}">${it.isPromo ? 'Remove Offer' : '★ Offer Tag'}</button>
+            <button type="button" class="btn btn-outline btn-sm" data-toggle-stock="${esc(it.id)}" data-cur="${it.inStock !== false}">${it.inStock === false ? 'Mark Available' : 'Sold Out'}</button>
           </div>
+          <button type="button" class="btn btn-danger btn-sm" style="margin-top:6px;width:100%" data-del-cat="${esc(it.id)}">Delete</button>
         </div>
       </article>
     `).join('');
@@ -320,9 +325,13 @@
           announcement: $('setAnnouncement').value.trim(),
           phoneDisplay: $('setPhoneDisplay').value.trim(),
           phoneWa: $('setPhoneWa').value.trim(),
-          vipFee: Number($('setVipFee').value) || 499,
+          vipFee: Number.isFinite(Number($('setVipFee').value)) ? Number($('setVipFee').value) : 999,
           upiId: $('setUpiId').value.trim(),
-          qrUrl
+          qrUrl,
+          promoEnabled: $('setPromoEnabled') ? $('setPromoEnabled').checked : true,
+          promoTag: $('setPromoTag') ? $('setPromoTag').value.trim() : 'Limited Pieces · Ready Today',
+          promoTitle: $('setPromoTitle') ? $('setPromoTitle').value.trim() : 'Festive Privilege on Selected Showroom Pieces',
+          promoSub: $('setPromoSub') ? $('setPromoSub').value.trim() : ''
         })
       });
       state.settings = res.settings;
@@ -460,6 +469,21 @@
   });
 
   $('adminCatGrid').addEventListener('click', async (e) => {
+    const promo = e.target.closest('[data-toggle-promo]');
+    if (promo) {
+      const id = promo.dataset.togglePromo;
+      const isPromo = promo.dataset.cur !== 'true';
+      try {
+        const res = await api(`/api/admin/catalogue/${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ isPromo, promoLabel: isPromo ? 'Special Offer' : 'Special Offer' })
+        });
+        state.catalogue = res.catalogue;
+        renderAll();
+        toast(isPromo ? '★ Promoted in Special Offers band!' : 'Removed from Special Offers.');
+      } catch (err) { toast(err.message, true); }
+      return;
+    }
     const toggle = e.target.closest('[data-toggle-stock]');
     if (toggle) {
       const id = toggle.dataset.toggleStock;
