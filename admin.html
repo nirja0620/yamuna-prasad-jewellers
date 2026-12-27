@@ -78,11 +78,18 @@
       </section>
 
       <nav class="tabs" role="tablist">
-        <button type="button" class="tab active" data-tab="rates">Live Gold & Silver Rates</button>
-        <button type="button" class="tab" data-tab="bookings">Customer Bookings</button>
-        <button type="button" class="tab" data-tab="catalogue">Add / Manage Photos</button>
-        <button type="button" class="tab" data-tab="settings">Banner & Settings</button>
+        <button type="button" class="tab active" data-tab="rates">Live Rates</button>
+        <button type="button" class="tab" data-tab="bookings">Bookings</button>
+        <button type="button" class="tab" data-tab="catalogue">Photos &amp; HUID</button>
+        <button type="button" class="tab" data-tab="inventory">Stock &amp; QR</button>
+        <button type="button" class="tab" data-tab="ledger">Udhaar &amp; Orders</button>
+        <button type="button" class="tab" data-tab="billing">GST Billing</button>
+        <button type="button" class="tab" data-tab="settings">Settings &amp; Staff</button>
       </nav>
+
+      <div id="schemaV2Banner" class="toast err" hidden>
+        <strong>Action needed once:</strong> Run <code>supabase/schema_v2.sql</code> in Supabase SQL Editor and redeploy Edge Function <code>ypkk-api</code> to enable Stock, Udhaar, Custom Orders, GST Invoices &amp; Audit History in cloud storage.
+      </div>
 
       <div class="toast" id="toast" role="status"></div>
 
@@ -191,7 +198,8 @@
               <input type="file" id="itemPhotoFile" accept="image/*" />
             </div>
             <div class="field"><label for="itemBadge">Badge Text</label><input type="text" id="itemBadge" value="In-Store Photo" /></div>
-            <div class="field"><label for="itemImgUrl">Or Image URL (if no file)</label><input type="text" id="itemImgUrl" placeholder="https://... or assets/images/..." /></div>
+            <div class="field"><label for="itemHuid">BIS HUID (6-char, optional)</label><input type="text" id="itemHuid" maxlength="12" placeholder="e.g. AB12CD" /></div>
+            <div class="field"><label for="itemImgUrl">Or Image URL (if no file)</label><input type="text" id="itemImgUrl" placeholder="assets/images/real-products/..." /></div>
             <div class="field field--full"><label for="itemDesc">Description</label><textarea id="itemDesc" rows="2" placeholder="Describe gold craft, stones, occasion..."></textarea></div>
             <div class="field check-group">
               <label><input type="checkbox" id="itemIsStore" checked /> Real In-Store Photo</label>
@@ -208,10 +216,287 @@
         </div>
       </section>
 
-      <!-- TAB 4: SETTINGS -->
-      <section class="panel" id="panel-settings">
+      <!-- TAB 4: STOCK & INVENTORY -->
+      <section class="panel" id="panel-inventory">
+        <div class="panel-card" style="margin-bottom:20px">
+          <div class="panel-head">
+            <div>
+              <h2>Stock &amp; Inventory (Admin Only)</h2>
+              <p class="panel-sub">Track every piece with item code, printable QR tag, gross/net weight, purity, HUID, status &amp; days in stock.</p>
+            </div>
+            <div class="filters">
+              <button type="button" class="btn btn-outline btn-sm" id="openStockCheckBtn">Daily Stock Matching Report</button>
+            </div>
+          </div>
+
+          <form id="invForm" class="form-grid-3">
+            <div class="field"><label for="invCode">Item Code *</label><input type="text" id="invCode" required placeholder="YPKK-G-001" /></div>
+            <div class="field"><label for="invTitle">Item Name *</label><input type="text" id="invTitle" required placeholder="22K Bridal Rani Haar" /></div>
+            <div class="field">
+              <label for="invCategory">Category</label>
+              <select id="invCategory">
+                <option value="bridal">Bridal Sets</option>
+                <option value="gold">Gold</option>
+                <option value="diamond">Diamonds</option>
+                <option value="earrings">Earrings / Jhumka</option>
+                <option value="bangles">Bangles / Kadas</option>
+                <option value="silver">Silver</option>
+                <option value="coin">Coins / Bullion</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="invPurityKey">Purity</label>
+              <select id="invPurityKey">
+                <option value="22k">22K Gold (916)</option>
+                <option value="24k">24K Pure Gold</option>
+                <option value="18k">18K Gold / Diamond</option>
+                <option value="silver">925 Silver</option>
+              </select>
+            </div>
+            <div class="field"><label for="invGrossWt">Gross Wt (g)</label><input type="number" id="invGrossWt" step="0.01" min="0" value="0" /></div>
+            <div class="field"><label for="invNetWt">Net Wt (g) *</label><input type="number" id="invNetWt" step="0.01" min="0" required placeholder="24.50" /></div>
+            <div class="field"><label for="invHuid">BIS HUID</label><input type="text" id="invHuid" maxlength="12" placeholder="6-char HUID" /></div>
+            <div class="field">
+              <label for="invStatus">Status</label>
+              <select id="invStatus">
+                <option value="in_stock">In Stock</option>
+                <option value="reserved">Reserved</option>
+                <option value="repair">In Repair</option>
+                <option value="sold">Sold</option>
+              </select>
+            </div>
+            <div class="field"><label for="invAddedDate">Stock Added Date</label><input type="date" id="invAddedDate" /></div>
+            <div class="field"><label for="invPhotoUrl">Photo URL (optional)</label><input type="text" id="invPhotoUrl" placeholder="assets/images/real-products/..." /></div>
+            <div class="field"><label for="invNote">Note / Counter Tray</label><input type="text" id="invNote" placeholder="e.g. Counter A, Tray 2" /></div>
+            <div class="field field--end"><button type="submit" class="btn btn-gold">+ Add Stock Item</button></div>
+          </form>
+        </div>
+
+        <div class="panel-card" style="margin-bottom:20px">
+          <div class="panel-head">
+            <div>
+              <h2>Live Stock Register</h2>
+              <p class="panel-sub" id="invSummaryLine">0 items tracked</p>
+            </div>
+            <div class="filters">
+              <input type="search" id="invSearch" placeholder="Search code, HUID, title..." aria-label="Search inventory" />
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Code / Photo</th>
+                  <th>Item &amp; Purity</th>
+                  <th>Weight (G/N)</th>
+                  <th>HUID</th>
+                  <th>Days in Stock</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="invBody"></tbody>
+            </table>
+          </div>
+          <p class="empty-msg" id="invEmpty" hidden>No inventory items yet. Add your first jewellery tag above.</p>
+        </div>
+
+        <div class="panel-card" id="stockCheckCard" style="margin-bottom:20px" hidden>
+          <div class="panel-head">
+            <div>
+              <h2>Daily Stock Matching Report</h2>
+              <p class="panel-sub">Compare system in-stock count with physical counter tally and print/save snapshot.</p>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" onclick="window.print()">🖨 Print Report</button>
+          </div>
+          <form id="stockCheckForm" class="form-grid-3" style="margin-bottom:16px">
+            <div class="field"><label for="scDate">Check Date</label><input type="date" id="scDate" /></div>
+            <div class="field"><label for="scSysCount">System In-Stock Count</label><input type="number" id="scSysCount" readonly /></div>
+            <div class="field"><label for="scPhysCount">Physical Count *</label><input type="number" id="scPhysCount" min="0" required /></div>
+            <div class="field field--full"><label for="scNote">Mismatch / Remark Note</label><input type="text" id="scNote" placeholder="All trays matched / 1 piece at polishing..." /></div>
+            <div class="field field--end"><button type="submit" class="btn btn-gold">Save Daily Match</button></div>
+          </form>
+          <div id="scCategoryBreakdown" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px"></div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Date</th><th>System</th><th>Physical</th><th>Variance</th><th>Checked By</th><th>Note</th></tr></thead>
+              <tbody id="scHistoryBody"></tbody>
+            </table>
+          </div>
+        </div>
+
         <div class="panel-card">
-          <h2>Top Announcement Banner & Contact</h2>
+          <h2>Change History &amp; Audit Log</h2>
+          <p class="panel-sub">Immutable record of rate updates, stock changes, bookings, ledger entries &amp; bills (newest 100).</p>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>When</th><th>Staff / Role</th><th>Action</th><th>Module</th><th>Details</th></tr></thead>
+              <tbody id="auditBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: UDHAAR & CUSTOM ORDERS -->
+      <section class="panel" id="panel-ledger">
+        <div class="panel-card" style="margin-bottom:20px">
+          <h2>Udhaar / Credit Ledger (Admin Only)</h2>
+          <p class="panel-sub" id="ledgerSummaryLine">Track pending customer balances, record partial payments &amp; send 1-click WhatsApp reminders.</p>
+          <form id="ledgerForm" class="form-grid-3" style="margin-bottom:18px">
+            <div class="field"><label for="ldName">Customer Name *</label><input type="text" id="ldName" required placeholder="e.g. Rajesh Verma" /></div>
+            <div class="field"><label for="ldPhone">Mobile Number *</label><input type="tel" id="ldPhone" required placeholder="10-digit number" /></div>
+            <div class="field"><label for="ldBillRef">Bill / Ref No.</label><input type="text" id="ldBillRef" placeholder="YPKK-2026-014" /></div>
+            <div class="field"><label for="ldTotal">Total Amount (₹) *</label><input type="number" id="ldTotal" min="1" step="1" required /></div>
+            <div class="field"><label for="ldPaid">Paid / Advance (₹)</label><input type="number" id="ldPaid" min="0" step="1" value="0" /></div>
+            <div class="field"><label for="ldDue">Due Date</label><input type="date" id="ldDue" /></div>
+            <div class="field" style="grid-column:span 2"><label for="ldNote">Note</label><input type="text" id="ldNote" placeholder="Item details or promised date..." /></div>
+            <div class="field field--end"><button type="submit" class="btn btn-gold">+ Add Udhaar Entry</button></div>
+          </form>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Customer</th><th>Bill / Due</th><th>Total</th><th>Paid</th><th>Balance Due</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody id="ledgerBody"></tbody>
+            </table>
+          </div>
+          <p class="empty-msg" id="ledgerEmpty" hidden>No udhaar entries yet.</p>
+        </div>
+
+        <div class="panel-card">
+          <h2>Custom Order Tracker</h2>
+          <p class="panel-sub">Track bridal &amp; made-to-order pieces with Locked vs Open (delivery-day) gold rate, advance, balance &amp; WhatsApp reminders.</p>
+          <form id="coForm" class="form-grid-3" style="margin-bottom:18px">
+            <div class="field"><label for="coName">Customer Name *</label><input type="text" id="coName" required /></div>
+            <div class="field"><label for="coPhone">Mobile Number *</label><input type="tel" id="coPhone" required placeholder="10-digit number" /></div>
+            <div class="field"><label for="coDelivery">Delivery Date</label><input type="date" id="coDelivery" /></div>
+            <div class="field" style="grid-column:span 2"><label for="coDesc">Design Description *</label><input type="text" id="coDesc" required placeholder="e.g. Custom 22K Kundan Choker with green drops" /></div>
+            <div class="field"><label for="coPurityKey">Purity</label>
+              <select id="coPurityKey">
+                <option value="22k">22K Gold (916)</option>
+                <option value="18k">18K Gold / Diamond</option>
+                <option value="24k">24K Gold</option>
+                <option value="silver">925 Silver</option>
+              </select>
+            </div>
+            <div class="field"><label for="coWeight">Est. Weight (g)</label><input type="number" id="coWeight" step="0.1" min="0" value="0" /></div>
+            <div class="field"><label for="coRateMode">Rate Booking Type</label>
+              <select id="coRateMode">
+                <option value="open">Open Rate (Delivery Day)</option>
+                <option value="locked">Locked Rate (Fixed Today)</option>
+              </select>
+            </div>
+            <div class="field"><label for="coLockedRate">Locked Rate (₹/g)</label><input type="number" id="coLockedRate" min="0" value="0" /></div>
+            <div class="field"><label for="coEstTotal">Est. Total (₹)</label><input type="number" id="coEstTotal" min="0" value="0" /></div>
+            <div class="field"><label for="coAdvance">Advance Paid (₹)</label><input type="number" id="coAdvance" min="0" value="0" /></div>
+            <div class="field field--end"><button type="submit" class="btn btn-gold">+ Save Custom Order</button></div>
+          </form>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Order / Customer</th><th>Design &amp; Spec</th><th>Rate Type</th><th>Advance / Balance</th><th>Delivery</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody id="coBody"></tbody>
+            </table>
+          </div>
+          <p class="empty-msg" id="coEmpty" hidden>No custom orders yet.</p>
+        </div>
+      </section>
+
+      <!-- TAB 6: PRINTABLE GST BILLING -->
+      <section class="panel" id="panel-billing">
+        <div class="panel-card no-print" style="margin-bottom:20px">
+          <h2>Printable GST Billing &amp; Estimate</h2>
+          <p class="panel-sub">Shows weight, purity, HUID, rate, making charge &amp; GST separately. <strong>Notice:</strong> Keep GST rates editable and confirm HSN/GST treatment with your CA before issuing final tax invoices.</p>
+
+          <form id="gstConfigForm" class="form-grid-3" style="margin-bottom:18px;padding:14px;background:var(--ivory);border:1px solid var(--line);border-radius:8px">
+            <div class="field"><label for="gstGstin">Showroom GSTIN</label><input type="text" id="gstGstin" placeholder="10XXXXX0000X1Z5" /></div>
+            <div class="field"><label for="gstStateCode">State Code</label><input type="text" id="gstStateCode" value="10" placeholder="10 (Bihar)" /></div>
+            <div class="field"><label for="gstPrefix">Invoice Prefix</label><input type="text" id="gstPrefix" value="YPKK" /></div>
+            <div class="field"><label for="gstMetalPct">Metal / Jewellery GST (%)</label><input type="number" id="gstMetalPct" step="0.25" min="0" max="28" value="3" /></div>
+            <div class="field"><label for="gstMakingPct">Making Charge GST (%)</label><input type="number" id="gstMakingPct" step="0.25" min="0" max="28" value="5" /></div>
+            <div class="field check-group" style="align-items:flex-end;padding-bottom:8px">
+              <label><input type="checkbox" id="gstSeparate" /> Tax making separately (CA toggle)</label>
+            </div>
+            <div class="field field--end" style="grid-column:1 / -1"><button type="submit" class="btn btn-outline btn-sm">Save Editable GST Config</button></div>
+          </form>
+
+          <div class="form-grid-3" style="margin-bottom:14px">
+            <div class="field"><label for="billNo">Invoice No.</label><input type="text" id="billNo" /></div>
+            <div class="field"><label for="billDate">Invoice Date</label><input type="date" id="billDate" /></div>
+            <div class="field"><label for="billPayMode">Payment Mode</label><input type="text" id="billPayMode" value="UPI / Cash / Card" /></div>
+            <div class="field"><label for="billCustName">Customer Name *</label><input type="text" id="billCustName" placeholder="Full Name" /></div>
+            <div class="field"><label for="billCustPhone">Customer Phone</label><input type="tel" id="billCustPhone" placeholder="10-digit number" /></div>
+            <div class="field"><label for="billCustGstin">Customer GSTIN (optional)</label><input type="text" id="billCustGstin" /></div>
+            <div class="field field--full"><label for="billCustAddr">Customer Address</label><input type="text" id="billCustAddr" placeholder="Motihari, Bihar" /></div>
+          </div>
+
+          <div class="table-wrap" style="margin-bottom:12px">
+            <table class="data-table" style="min-width:920px">
+              <thead>
+                <tr>
+                  <th>Item Description</th><th>HSN</th><th>Purity</th><th>HUID</th>
+                  <th>Wt (g)</th><th>Rate (₹/g)</th><th>Making (%)</th><th>Stone (₹)</th><th>Line Total</th><th></th>
+                </tr>
+              </thead>
+              <tbody id="billItemsBody"></tbody>
+            </table>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" id="addBillRowBtn">+ Add Item Row</button>
+
+          <div class="form-grid-3" style="margin-top:16px">
+            <div class="field"><label for="billExCredit">Old Gold Exchange Credit (₹)</label><input type="number" id="billExCredit" min="0" value="0" /></div>
+            <div class="field"><label for="billExNote">Exchange Note</label><input type="text" id="billExNote" placeholder="e.g. 10g 22K old bangle" /></div>
+            <div class="field"><label for="billPaid">Amount Paid (₹)</label><input type="number" id="billPaid" min="0" value="0" /></div>
+          </div>
+
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
+            <button type="button" class="btn btn-gold" id="saveBillBtn">Save Invoice to Cloud</button>
+            <button type="button" class="btn btn-emerald" id="printBillBtn">🖨 Print GST Bill</button>
+          </div>
+        </div>
+
+        <!-- Clean Printable Invoice Sheet -->
+        <div class="panel-card printable-bill" id="printableBill">
+          <div class="bill-head">
+            <div>
+              <h2 style="margin:0">Yamuna Prasad Krishna Kumar Jewellers</h2>
+              <p style="font-size:.82rem;color:var(--muted)">Main Rd, opp. Punjab National Bank, Rajendra Nagar, Motihari, Bihar 845401 · Ph: +91 99392 12560</p>
+              <p style="font-size:.8rem" id="pbShopGst">GSTIN: — · State Code: 10 (Bihar)</p>
+            </div>
+            <div style="text-align:right">
+              <strong style="font-size:1.1rem;color:var(--emerald)">TAX INVOICE</strong>
+              <div style="font-size:.84rem" id="pbMeta"></div>
+            </div>
+          </div>
+          <div id="pbCustomer" class="bill-cust"></div>
+          <table class="bill-table">
+            <thead>
+              <tr><th>Description</th><th>HSN</th><th>Purity</th><th>HUID</th><th>Wt (g)</th><th>Rate</th><th>Metal Val</th><th>Making</th><th>Stone</th><th>Taxable</th></tr>
+            </thead>
+            <tbody id="pbRows"></tbody>
+          </table>
+          <div id="pbTotals" class="bill-totals"></div>
+          <div class="bill-sign">
+            <div><small>Customer Signature</small></div>
+            <div><small>For Yamuna Prasad Krishna Kumar Jewellers<br />Authorised Signatory</small></div>
+          </div>
+          <p style="font-size:.7rem;color:var(--muted);margin-top:12px;text-align:center">Subject to Motihari jurisdiction. GST rates shown are configurable for Chartered Accountant (CA) verification.</p>
+        </div>
+
+        <div class="panel-card no-print" style="margin-top:20px">
+          <h2>Saved Invoices</h2>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Invoice No.</th><th>Date</th><th>Customer</th><th>Taxable</th><th>GST (C+S)</th><th>Grand Total</th><th>Balance</th><th>Actions</th></tr></thead>
+              <tbody id="savedBillsBody"></tbody>
+            </table>
+          </div>
+          <p class="empty-msg" id="savedBillsEmpty" hidden>No saved invoices yet.</p>
+        </div>
+      </section>
+
+      <!-- TAB 7: SETTINGS & STAFF -->
+      <section class="panel" id="panel-settings">
+        <div class="panel-card" style="margin-bottom:20px">
+          <h2>Top Announcement Banner &amp; Contact</h2>
           <p class="panel-sub">Update the emerald heritage strip text shown at the very top of your website.</p>
           <form id="settingsForm" class="form-grid-3">
             <div class="field field--full"><label for="setAnnouncement">Announcement Bar Text</label><input type="text" id="setAnnouncement" /></div>
@@ -226,11 +511,34 @@
             <div class="field field--end" style="grid-column:1 / -1"><button type="submit" class="btn btn-gold">Save Settings, VIP Fee &amp; QR</button></div>
           </form>
         </div>
+
+        <div class="panel-card">
+          <h2>Staff Logins &amp; Roles</h2>
+          <p class="panel-sub">All logins use Supabase Auth + Row-Level Security. Add staff in Supabase Dashboard → Authentication → Users, then insert their email in <code>public.admin_users</code> with role <code>owner</code>, <code>admin</code>, or <code>staff</code>.</p>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Email</th><th>Role</th><th>Added On</th></tr></thead>
+              <tbody id="staffBody"></tbody>
+            </table>
+          </div>
+        </div>
       </section>
     </main>
   </div>
 
+  <!-- Printable QR Tag Modal -->
+  <div id="qrModal" class="qr-modal" hidden>
+    <div class="qr-card printable-qr">
+      <button type="button" id="closeQrModal" class="btn btn-outline btn-sm no-print" style="float:right;color:var(--emerald);border-color:var(--line)">×</button>
+      <div id="qrSvgWrap" style="margin:8px auto;width:160px;height:160px;display:grid;place-items:center"></div>
+      <div id="qrTagText" style="text-align:center;font-size:.82rem;line-height:1.45"></div>
+      <button type="button" class="btn btn-gold btn-sm no-print" style="width:100%;margin-top:12px" onclick="window.print()">🖨 Print QR Tag</button>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
   <script src="admin.js"></script>
+  <script src="admin-modules.js"></script>
 </body>
 </html>

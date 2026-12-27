@@ -2829,3 +2829,76 @@ a {
     padding-bottom: 58px;
   }
 }
+
+/* Carousel SVG chevrons — crisp on every Android font */
+.hero-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.hero-arrow svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+
+/* 360px low-end Android screen polish (zero horizontal overflow) */
+@media (max-width: 390px) {
+  html, body {
+    overflow-x: hidden;
+  }
+  .container {
+    padding: 0 12px;
+  }
+  .brand__name {
+    font-size: 0.84rem;
+  }
+  .mobile-top-book {
+    padding: 6px 9px;
+    font-size: 0.62rem;
+  }
+  .hero-carousel {
+    height: 490px;
+    min-height: 430px;
+  }
+  .hero-heading {
+    font-size: clamp(1.95rem, 8.5vw, 2.5rem);
+  }
+  .hero-btns .btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .mobile-quick-booking__grid {
+    gap: 6px;
+  }
+  .mqb-btn {
+    padding: 8px 6px;
+    font-size: 0.72rem;
+  }
+  .product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .p-card__body {
+    padding: 9px;
+  }
+  .p-card__title {
+    font-size: 0.94rem;
+  }
+  .p-btn--book {
+    padding: 7px 6px;
+    font-size: 0.6rem;
+  }
+  .calc-summary {
+    padding: 18px 14px;
+  }
+  .calc-summary__big {
+    font-size: 2.1rem;
+  }
+  .mobile-bottom-bar {
+    padding: 6px 4px;
+  }
+  .mbb-item span {
+    font-size: 0.6rem;
+  }
+}

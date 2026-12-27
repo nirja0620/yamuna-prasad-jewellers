@@ -115,7 +115,9 @@
   async function loadOverview() {
     state = await api('/api/admin/overview');
     state.bookings = state.bookings || state.enquiries || [];
+    window.YPKK_ADMIN = { state, api, toast, esc, safeUrl, loadOverview };
     renderAll();
+    if (typeof window.ypkkRenderModules === 'function') window.ypkkRenderModules();
   }
 
   function renderAll() {
@@ -147,6 +149,11 @@
 
     renderBookings();
     renderCatalogue();
+    if ($('schemaV2Banner')) $('schemaV2Banner').hidden = state.schemaV2Ready !== false;
+    if (state.admin?.email && $('modePill')) {
+      $('modePill').textContent = `● ${state.admin.role || 'admin'}: ${state.admin.email}`;
+    }
+    if (typeof window.ypkkRenderModules === 'function') window.ypkkRenderModules();
   }
 
   function updateFilterPillCounts() {
@@ -418,6 +425,7 @@
           stoneValue: Number($('itemStoneValue').value) || 0,
           fixedPrice: Number($('itemFixedPrice').value) || 0,
           badge: $('itemBadge').value.trim() || 'In-Store Photo',
+          huid: $('itemHuid') ? $('itemHuid').value.trim().toUpperCase() : '',
           isStore: $('itemIsStore').checked,
           featured: $('itemFeatured').checked,
           img,

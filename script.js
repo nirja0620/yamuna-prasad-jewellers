@@ -155,8 +155,8 @@
     const updatedTxt = RATES.updatedAt
       ? `Last updated: ${new Date(RATES.updatedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}`
       : 'Live counter rate';
-    const vipFee = Number(SETTINGS.vipFee) > 0 ? Number(SETTINGS.vipFee) : 499;
-    const upiId = SETTINGS.upiId || '9939212560@upi';
+    const vipFee = Number(SETTINGS.vipFee) > 0 ? Number(SETTINGS.vipFee) : 999;
+    const upiId = SETTINGS.upiId || 'nirja@pingpay';
     const qrUrl = SETTINGS.qrUrl || 'assets/images/vip-upi-qr.jpg';
     if ($('vipQrImg')) $('vipQrImg').src = qrUrl;
     if ($('vipFeeDisplay')) $('vipFeeDisplay').textContent = `₹${vipFee}`;
@@ -170,10 +170,14 @@
       $('vipUpiDeepLink').href = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent('Yamuna Prasad Krishna Kumar Jewellers')}&am=${vipFee}&cu=INR&tn=${encodeURIComponent('VIP Booking Fee')}`;
     }
     if (selectedTier === 'vip' && $('bSubmitBtn')) {
-      $('bSubmitBtn').textContent = `Submit VIP Booking (₹${vipFee} Paid)`;
+      $('bSubmitBtn').textContent = RAZORPAY.enabled
+        ? `Pay ₹${vipFee} & Auto-Confirm VIP`
+        : `Submit VIP Booking (Pending Verification)`;
     }
-    $('rateUpdatedStamp').textContent = updatedTxt;
-    $('rateModalUpdated').textContent = updatedTxt;
+    if ($('rateUpdatedStamp')) $('rateUpdatedStamp').textContent = updatedTxt;
+    if ($('exUpdatedStamp')) $('exUpdatedStamp').textContent = updatedTxt;
+    if ($('rateModalUpdated')) $('rateModalUpdated').textContent = updatedTxt;
+    if ($('openRateModalBtn')) $('openRateModalBtn').title = updatedTxt;
     $('rateModalGrid').innerHTML = [
       ['24K Pure Gold', `${inr(RATES.gold24)}/g`, `${inr(RATES.gold24 * 10)} / 10g`],
       ['22K Gold (916)', `${inr(RATES.gold22)}/g`, `${inr(RATES.gold22 * 10)} / 10g`],
@@ -217,13 +221,21 @@
      ------------------------------------------------------------------------- */
   const slides = Array.from(document.querySelectorAll('.hero-slide'));
   const dots = Array.from(document.querySelectorAll('.hero-dot'));
+  // Skip autoplay hero video on slow connections or Data Saver mode
+  const netConn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+  const isSlowNet = Boolean(netConn && (netConn.saveData || /2g|slow-2g/i.test(netConn.effectiveType || '')));
+  if (isSlowNet) {
+    const hv = $('heroVideo');
+    if (hv) { hv.preload = 'none'; hv.autoplay = false; hv.pause(); }
+  }
+
   function showSlide(i) {
     activeSlide = (i + slides.length) % slides.length;
     slides.forEach((s, idx) => {
       const isActive = idx === activeSlide;
       s.classList.toggle('active', isActive);
       const v = s.querySelector('video');
-      if (v) {
+      if (v && !isSlowNet) {
         if (isActive) v.play().catch(() => {});
         else v.pause();
       }
@@ -306,7 +318,7 @@
               <span class="p-card__price">${price > 0 ? inr(price) : 'Ask Rate'}</span>
               ${price > 0 ? '<span class="p-card__price-tag">Est. incl. GST</span>' : ''}
             </div>
-            <div class="p-card__specs">${esc(item.purity)} · ${esc(item.weightLabel || 'Custom')}</div>
+            <div class="p-card__specs">${esc(item.purity)} · ${esc(item.weightLabel || 'Custom')}${item.huid ? ` · HUID: ${esc(item.huid)}` : ''}</div>
             <div class="p-card__btns">
               <button type="button" class="p-btn p-btn--book" data-reserve="${esc(item.id)}">${sold ? 'Request Similar' : 'Book / Reserve'}</button>
               <a class="p-btn p-btn--wa" href="${waUrl(waMsg)}" target="_blank" rel="noopener" aria-label="Ask on WhatsApp">
@@ -501,6 +513,7 @@
     $('pmPurity').textContent = it.purity;
     $('pmWeight').textContent = it.weightLabel || `${it.weightGrams} g`;
     $('pmMaking').textContent = `${it.makingPct || RATES.defaultMaking}%`;
+    if ($('pmHuid')) $('pmHuid').textContent = it.huid ? it.huid : 'BIS Hallmarked · On tag';
     $('pmStock').textContent = it.inStock === false ? 'Sold Out (Can Re-order)' : 'Available at Showroom';
     $('pmSaveBtn').textContent = tray.includes(id) ? 'Saved in Shortlist ✓' : 'Add to Shortlist';
     $('pmWaLink').href = waUrl(`Namaste! Please share details for: ${it.title} (${it.purity}, ${it.weightLabel}).`);
@@ -550,14 +563,24 @@
   }
   function updateExchangeCalc() {
     const k = Number($('exPurity').value) || 22;
-    const wt = Math.max(0, Number($('exWeight').value) || 0);
-    const eff = Math.round(RATES.gold24 * (k / 24));
+    const grossWt = Math.max(0, Number($('exWeight').value) || 0);
+    const stoneDed = Math.max(0, Number($('exStoneDeduct')?.value) || 0);
+    const meltPct = Math.min(15, Math.max(0, Number($('exMeltPct')?.value) || 0));
+    const netWt = Math.max(0, grossWt - stoneDed);
+    const effRate = Math.round(RATES.gold24 * (k / 24));
+    const grossVal = effRate * netWt;
+    const meltDedVal = grossVal * (meltPct / 100);
+    const finalVal = Math.max(0, grossVal - meltDedVal);
     $('exBase24').textContent = `${inr(RATES.gold24)}/g`;
-    $('exEffRate').textContent = `${inr(eff)}/g`;
-    $('exValue').textContent = inr(eff * wt);
+    if ($('exNetWt')) $('exNetWt').textContent = `${netWt.toFixed(2)} g`;
+    $('exEffRate').textContent = `${inr(effRate)}/g`;
+    if ($('exGrossVal')) $('exGrossVal').textContent = inr(grossVal);
+    if ($('exDeductLbl')) $('exDeductLbl').textContent = `Melting Deduction (${meltPct}%)`;
+    if ($('exDeductVal')) $('exDeductVal').textContent = `− ${inr(meltDedVal)}`;
+    $('exValue').textContent = inr(finalVal);
   }
   ['calcMetal', 'calcWeight', 'calcMaking', 'calcStone'].forEach((id) => $(id).addEventListener('input', updateBuyCalc));
-  ['exPurity', 'exWeight'].forEach((id) => $(id).addEventListener('input', updateExchangeCalc));
+  ['exPurity', 'exWeight', 'exStoneDeduct', 'exMeltPct'].forEach((id) => $(id)?.addEventListener('input', updateExchangeCalc));
 
   document.querySelectorAll('.calc-tab').forEach((t) => {
     t.addEventListener('click', () => {
@@ -598,7 +621,7 @@
     if ($('vipUpiDeepLink')) $('vipUpiDeepLink').hidden = useRzp;
     $('bPaymentRef').required = selectedTier === 'vip' && !useRzp;
     $('bSubmitBtn').textContent = selectedTier === 'vip'
-      ? (useRzp ? `Pay ₹${vipFee} & Auto-Confirm VIP` : `Submit VIP Booking (₹${vipFee})`)
+      ? (useRzp ? `Pay ₹${vipFee} & Auto-Confirm VIP` : `Submit VIP Booking (Pending Verification)`)
       : 'Confirm Free Booking';
   }
   function compressProof(file, maxDim = 1100, q = 0.8) {
