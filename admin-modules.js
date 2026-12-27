@@ -26,6 +26,54 @@
   };
 
   let billRows = [];
+  let exRows = [];
+
+  const PURITY_OPTS = [
+    { key: '24k', label: '24K (999)', factor: 1, src: 'gold24' },
+    { key: '22k', label: '22K (916)', factor: 1, src: 'gold22' },
+    { key: '18k', label: '18K (750)', factor: 1, src: 'gold18' },
+    { key: '14k', label: '14K (585)', factor: 14 / 24, src: 'gold24' },
+    { key: 'silver925', label: '925 Silver', factor: 1, src: 'silver925' },
+    { key: 'silver999', label: '999 Silver', factor: 999 / 925, src: 'silver925' }
+  ];
+
+  function rateForPurity(key) {
+    const r = ctx().state.rates || {};
+    const opt = PURITY_OPTS.find((p) => p.key === key) || PURITY_OPTS[1];
+    const base = Number(r[opt.src]) || (opt.src === 'silver925' ? 96 : opt.src === 'gold24' ? 7850 : opt.src === 'gold18' ? 5888 : 7195);
+    return Math.round(base * opt.factor);
+  }
+
+  function amountInWordsINR(num) {
+    let n = Math.round(Math.max(0, Number(num) || 0));
+    if (n === 0) return 'Rupees Zero Only';
+    const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+    const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+    const twoDigits = (x) => x < 20 ? ones[x] : `${tens[Math.floor(x / 10)]}${x % 10 ? ' ' + ones[x % 10] : ''}`;
+    const threeDigits = (x) => {
+      const h = Math.floor(x / 100);
+      const rem = x % 100;
+      return `${h ? ones[h] + ' Hundred' : ''}${h && rem ? ' ' : ''}${rem ? twoDigits(rem) : ''}`;
+    };
+    const parts = [];
+    const cr = Math.floor(n / 10000000); n %= 10000000;
+    const lk = Math.floor(n / 100000); n %= 100000;
+    const th = Math.floor(n / 1000); n %= 1000;
+    if (cr) parts.push(`${twoDigits(cr)} Crore`);
+    if (lk) parts.push(`${twoDigits(lk)} Lakh`);
+    if (th) parts.push(`${twoDigits(th)} Thousand`);
+    if (n) parts.push(threeDigits(n));
+    return `Rupees ${parts.join(' ')} Only`;
+  }
+
+  function nextInvoiceNumber(type = 'tax_invoice') {
+    const s = ctx().state.settings || {};
+    const invs = Array.isArray(ctx().state.invoices) ? ctx().state.invoices : [];
+    const basePref = type === 'estimate' ? 'EST' : type === 'advance' ? 'ADV' : (s.invoicePrefix || 'YPKK');
+    const yr = new Date().getFullYear();
+    const count = invs.filter((x) => (x.bill_type || 'tax_invoice') === type).length + 1;
+    return `${basePref}-${yr}-${String(count).padStart(3, '0')}`;
+  }
 
   function initDefaults() {
     if ($('invAddedDate')) $('invAddedDate').value = todayStr();
@@ -286,6 +334,8 @@
           </tr>
         `).join('') || '<tr><td colspan="4" style="color:var(--muted)">No login records yet.</td></tr>';
       }
+
+      renderOwnerBillingReport();
     }
 
     // Staff Account Manager
@@ -341,32 +391,239 @@
   }
 
   /* -------------------------------------------------------------------------
-     4. Printable GST Billing Builder
+     3B. Owner Billing Summary, GSTR-1 Liability & Staff Sales Leaderboard
+     ------------------------------------------------------------------------- */
+  function billStaffLabel(inv) {
+    const sid = inv.billed_by_staff_id || inv.created_by || '—';
+    const nm = inv.billed_by_name && inv.billed_by_name !== inv.billed_by_email ? ` (${inv.billed_by_name})` : '';
+    return `${sid}${nm}`;
+  }
+
+  function getFilteredOwnerBills() {
+    const invs = Array.isArray(ctx().state.invoices) ? ctx().state.invoices : [];
+    const from = $('ownBillFrom')?.value || '';
+    const to = $('ownBillTo')?.value || '';
+    const who = $('ownBillStaffFilter')?.value || '';
+    const bt = $('ownBillTypeFilter')?.value || 'all';
+    return invs.filter((b) => {
+      const dt = String(b.invoice_date || '').slice(0, 10);
+      if (from && dt < from) return false;
+      if (to && dt > to) return false;
+      if (who && (b.billed_by_staff_id || b.created_by || '') !== who) return false;
+      if (bt !== 'all' && (b.bill_type || 'tax_invoice') !== bt) return false;
+      return true;
+    });
+  }
+
+  function renderOwnerBillingReport() {
+    if (!$('ownBillTodayVal')) return;
+    const allInvs = Array.isArray(ctx().state.invoices) ? ctx().state.invoices : [];
+    const todayIst = istDateOf(Date.now());
+
+    // Populate staff dropdown
+    const sf = $('ownBillStaffFilter');
+    if (sf) {
+      const cur = sf.value;
+      const actors = Array.from(new Set(allInvs.map((b) => b.billed_by_staff_id || b.created_by).filter(Boolean)));
+      sf.innerHTML = `<option value="">All Staff</option>` + actors.map((id) => `<option value="${esc(id)}" ${cur === id ? 'selected' : ''}>${esc(id)}</option>`).join('');
+    }
+
+    const todayBills = allInvs.filter((b) => String(b.invoice_date || '').slice(0, 10) === todayIst && (b.bill_type || 'tax_invoice') === 'tax_invoice');
+    const todaySum = todayBills.reduce((s, b) => s + Number(b.grand_total || 0), 0);
+    $('ownBillTodayVal').textContent = inr(todaySum);
+    $('ownBillTodayCnt').textContent = `${todayBills.length} bill${todayBills.length === 1 ? '' : 's'} today`;
+
+    const rows = getFilteredOwnerBills();
+    const totalSales = rows.reduce((s, b) => s + Number(b.grand_total || 0), 0);
+    const totalCollected = rows.reduce((s, b) => s + Number(b.amount_paid || 0), 0);
+    const totalPending = rows.reduce((s, b) => s + Number(b.balance_due || 0), 0);
+    const totalCgst = rows.reduce((s, b) => s + Number(b.cgst_amount || 0), 0);
+    const totalSgst = rows.reduce((s, b) => s + Number(b.sgst_amount || 0), 0);
+    const totalIgst = rows.reduce((s, b) => s + Number(b.igst_amount || 0), 0);
+    const totalWt = rows.reduce((s, b) => s + Number(b.total_net_wt || (Array.isArray(b.items) ? b.items.reduce((a, it) => a + Number(it.netWt ?? it.wt ?? 0), 0) : 0)), 0);
+    const totalEx = rows.reduce((s, b) => s + Number(b.exchange_credit || 0), 0);
+
+    $('ownBillTotalVal').textContent = inr(totalSales);
+    $('ownBillTotalCnt').textContent = `${rows.length} bill${rows.length === 1 ? '' : 's'} · ${totalWt.toFixed(2)} g net`;
+    $('ownBillCollectedVal').textContent = inr(totalCollected);
+    $('ownBillPendingVal').textContent = `Pending / Udhaar: ${inr(totalPending)}`;
+    $('ownBillGstVal').textContent = inr(totalCgst + totalSgst + totalIgst);
+    $('ownBillAvgVal').textContent = `Avg bill: ${inr(rows.length ? totalSales / rows.length : 0)}`;
+
+    // Payment Mode Breakup
+    const modes = { cash: 0, upi: 0, card: 0, bank: 0, advance: 0 };
+    rows.forEach((b) => {
+      const sp = b.payment_split && typeof b.payment_split === 'object' ? b.payment_split : {};
+      const hasSplit = Object.values(sp).some((v) => Number(v) > 0);
+      if (hasSplit) {
+        modes.cash += Number(sp.cash || 0);
+        modes.upi += Number(sp.upi || 0);
+        modes.card += Number(sp.card || 0);
+        modes.bank += Number(sp.bank || 0);
+        modes.advance += Number(sp.advance || 0);
+      } else {
+        const m = String(b.payment_mode || '').toLowerCase();
+        const amt = Number(b.amount_paid || 0);
+        if (m.includes('upi')) modes.upi += amt;
+        else if (m.includes('card')) modes.card += amt;
+        else if (m.includes('bank') || m.includes('neft') || m.includes('rtgs')) modes.bank += amt;
+        else modes.cash += amt;
+      }
+    });
+    if ($('ownBillPayBreakup')) {
+      $('ownBillPayBreakup').innerHTML = [
+        `Cash: <strong>${inr(modes.cash)}</strong>`,
+        `UPI: <strong>${inr(modes.upi)}</strong>`,
+        `Card: <strong>${inr(modes.card)}</strong>`,
+        `Bank: <strong>${inr(modes.bank)}</strong>`,
+        `Advance Adj: <strong>${inr(modes.advance)}</strong>`,
+        `Old Exchange: <strong>${inr(totalEx)}</strong>`,
+        `CGST: <strong>${inr(totalCgst)}</strong>`,
+        `SGST: <strong>${inr(totalSgst)}</strong>`,
+        `IGST: <strong>${inr(totalIgst)}</strong>`
+      ].map((t) => `<span class="stat-chip">${t}</span>`).join('');
+    }
+
+    // Staff-Wise Sales Leaderboard
+    const byStaff = {};
+    rows.forEach((b) => {
+      const key = b.billed_by_staff_id || b.created_by || 'UNKNOWN';
+      if (!byStaff[key]) byStaff[key] = { key, name: b.billed_by_name || b.billed_by_email || '', count: 0, wt: 0, sales: 0, paid: 0, bal: 0 };
+      const wt = Number(b.total_net_wt || (Array.isArray(b.items) ? b.items.reduce((a, it) => a + Number(it.netWt ?? it.wt ?? 0), 0) : 0));
+      byStaff[key].count += 1;
+      byStaff[key].wt += wt;
+      byStaff[key].sales += Number(b.grand_total || 0);
+      byStaff[key].paid += Number(b.amount_paid || 0);
+      byStaff[key].bal += Number(b.balance_due || 0);
+    });
+    const leaders = Object.values(byStaff).sort((a, b) => b.sales - a.sales);
+    if ($('ownStaffSalesBody')) {
+      $('ownStaffSalesBody').innerHTML = leaders.map((l) => `
+        <tr>
+          <td><strong>${esc(l.key)}</strong>${l.name ? `<br><small>${esc(l.name)}</small>` : ''}</td>
+          <td><strong>${l.count}</strong></td>
+          <td>${l.wt.toFixed(2)} g</td>
+          <td><strong>${inr(l.sales)}</strong></td>
+          <td style="color:#065f46">${inr(l.paid)}</td>
+          <td style="color:${l.bal > 0 ? '#b42318' : 'var(--muted)'}">${inr(l.bal)}</td>
+          <td>${inr(l.sales / l.count)}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted)">No bills match the selected filters yet.</td></tr>';
+    }
+
+    // Detailed Bills Register
+    if ($('ownBillsBody')) {
+      const typeLbl = { tax_invoice: 'TAX INV', estimate: 'ESTIMATE', advance: 'ADVANCE' };
+      $('ownBillsBody').innerHTML = rows.map((b) => {
+        const cnt = Array.isArray(b.items) ? b.items.length : 0;
+        const wt = Number(b.total_net_wt || 0);
+        const gst = Number(b.cgst_amount || 0) + Number(b.sgst_amount || 0) + Number(b.igst_amount || 0);
+        return `
+          <tr>
+            <td><strong>${esc(b.invoice_no)}</strong><br><span class="tier-badge tier-normal">${typeLbl[b.bill_type] || 'TAX INV'}</span></td>
+            <td>${esc(b.invoice_date)}</td>
+            <td>${esc(b.customer_name)}<br><small>${esc(b.customer_phone)}</small></td>
+            <td><strong>${esc(b.billed_by_staff_id || b.created_by || '—')}</strong>${b.salesperson ? `<br><small>Sales: ${esc(b.salesperson)}</small>` : ''}</td>
+            <td>${cnt} pc · ${wt.toFixed(2)} g</td>
+            <td>${inr(b.taxable_value)}</td>
+            <td>${inr(gst)}</td>
+            <td>${b.exchange_credit > 0 ? inr(b.exchange_credit) : '—'}</td>
+            <td><strong>${inr(b.grand_total)}</strong></td>
+            <td>Paid: ${inr(b.amount_paid)}<br><small style="color:${Number(b.balance_due) > 0 ? '#b42318' : '#065f46'}">Bal: ${inr(b.balance_due)}</small></td>
+            <td><button type="button" class="btn btn-outline btn-sm" data-own-reprint="${esc(b.id)}">View/Print</button></td>
+          </tr>
+        `;
+      }).join('') || '<tr><td colspan="11" style="text-align:center;color:var(--muted)">No bills saved yet. Create your first bill in the GST Billing tab!</td></tr>';
+    }
+  }
+
+  function exportOwnerSalesCsv() {
+    const rows = getFilteredOwnerBills();
+    if (!rows.length) { ctx().toast('No bills to export.', true); return; }
+    const header = ['Invoice No', 'Type', 'Date', 'Customer', 'Phone', 'PAN', 'Customer GSTIN', 'Place of Supply', 'Billed By Staff ID', 'Salesperson', 'Items', 'Net Wt (g)', 'Taxable Value', 'CGST', 'SGST', 'IGST', 'Discount', 'Exchange Credit', 'Grand Total', 'Paid', 'Balance Due', 'Payment Mode'];
+    const csvCell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const lines = [header.map(csvCell).join(',')];
+    rows.forEach((b) => {
+      lines.push([
+        b.invoice_no, b.bill_type || 'tax_invoice', b.invoice_date, b.customer_name, b.customer_phone,
+        b.customer_pan || '', b.customer_gstin || '', b.place_of_supply || '10-Bihar',
+        b.billed_by_staff_id || b.created_by || '', b.salesperson || '',
+        Array.isArray(b.items) ? b.items.length : 0, Number(b.total_net_wt || 0).toFixed(2),
+        b.taxable_value, b.cgst_amount, b.sgst_amount, b.igst_amount || 0,
+        b.discount_amount || 0, b.exchange_credit || 0, b.grand_total,
+        b.amount_paid, b.balance_due, b.payment_mode || ''
+      ].map(csvCell).join(','));
+    });
+    const blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `ypkk-gst-sales-${todayStr()}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    ctx().toast(`Exported ${rows.length} bills to CSV for CA / GSTR-1!`);
+  }
+
+  /* -------------------------------------------------------------------------
+     4. Pro Commercial Jewellery GST Billing Engine (Multi-item, Stock, Exchange, Split Pay)
      ------------------------------------------------------------------------- */
   function syncGstForm() {
     const s = ctx().state.settings || {};
+    const admin = ctx().state.admin || {};
     if ($('gstGstin')) $('gstGstin').value = s.gstin || '';
     if ($('gstStateCode')) $('gstStateCode').value = s.shopStateCode || '10';
     if ($('gstPrefix')) $('gstPrefix').value = s.invoicePrefix || 'YPKK';
     if ($('gstMetalPct')) $('gstMetalPct').value = s.metalGstPct ?? 3;
     if ($('gstMakingPct')) $('gstMakingPct').value = s.makingGstPct ?? 5;
+    if ($('gstHuidFee')) $('gstHuidFee').value = s.huidChargeDefault ?? 45;
     if ($('gstSeparate')) $('gstSeparate').checked = Boolean(s.separateMakingGst);
+    if ($('gstTerms')) $('gstTerms').value = s.billTerms || '';
+    if ($('billActorBadge')) {
+      $('billActorBadge').textContent = `Billed By: ${admin.staffId || String(admin.role || 'STAFF').toUpperCase()}${admin.fullName ? ' · ' + admin.fullName : ''}`;
+    }
     if ($('billNo') && !$('billNo').value) {
-      $('billNo').value = `${s.invoicePrefix || 'YPKK'}-${new Date().getFullYear()}-${String((ctx().state.invoices?.length || 0) + 1).padStart(3, '0')}`;
+      $('billNo').value = nextInvoiceNumber($('billType')?.value || 'tax_invoice');
+    }
+    // Populate live in-stock picker
+    const pick = $('billStockPick');
+    if (pick) {
+      const inv = (ctx().state.inventory || []).filter((x) => x.status === 'in_stock');
+      pick.innerHTML = `<option value="">— Select an in-stock piece (${inv.length} ready) —</option>` +
+        inv.map((it) => `<option value="${esc(it.id)}">${esc(it.item_code)} · ${esc(it.title)} (${esc(it.purity)}, N:${Number(it.net_weight || 0).toFixed(2)}g${it.huid ? `, HUID:${esc(it.huid)}` : ''})</option>`).join('');
     }
   }
 
-  function addBillRow() {
+  function addBillRow(prefill = null) {
+    const s = ctx().state.settings || {};
     const r = ctx().state.rates || {};
+    const pKey = prefill?.purityKey || '22k';
+    const defHuidFee = Number(s.huidChargeDefault ?? 45);
     billRows.push({
-      desc: '22K Gold Jewellery',
-      hsn: '7113',
-      purity: '22K (916)',
-      huid: '',
-      wt: 10,
-      rate: Number(r.gold22) || 7195,
-      makingPct: Number(r.defaultMaking) || 10,
-      stone: 0
+      stockId: prefill?.stockId || '',
+      stockCode: prefill?.stockCode || '',
+      desc: prefill?.desc || '22K Gold Jewellery',
+      hsn: prefill?.hsn || (pKey.includes('silver') ? '7114' : '7113'),
+      purityKey: pKey,
+      purity: prefill?.purity || (PURITY_OPTS.find((p) => p.key === pKey)?.label || '22K (916)'),
+      huid: prefill?.huid || '',
+      grossWt: prefill ? Number(prefill.grossWt) : 10,
+      lessWt: prefill ? Number(prefill.lessWt) : 0,
+      rate: prefill?.rate || rateForPurity(pKey),
+      makingType: prefill?.makingType || 'pct', // 'pct' | 'pg' | 'flat'
+      makingVal: prefill?.makingVal ?? (Number(r.defaultMaking) || 10),
+      stone: prefill?.stone || 0,
+      huidFee: prefill?.huidFee ?? (prefill?.huid ? defHuidFee : defHuidFee),
+      disc: prefill?.disc || 0
+    });
+    renderBill();
+  }
+
+  function addExRow() {
+    exRows.push({
+      desc: 'Old 22K Gold',
+      purityKey: '22k',
+      grossWt: 10,
+      stoneDed: 0,
+      meltPct: 5
     });
     renderBill();
   }
@@ -375,27 +632,77 @@
     const metalGstPct = Math.max(0, Number($('gstMetalPct')?.value) || 3);
     const makingGstPct = Math.max(0, Number($('gstMakingPct')?.value) || 5);
     const separate = Boolean($('gstSeparate')?.checked);
-    const exCredit = Math.max(0, Number($('billExCredit')?.value) || 0);
-    const paid = Math.max(0, Number($('billPaid')?.value) || 0);
+    const posVal = $('billPos')?.value || '10-Bihar|intra';
+    const [placeOfSupply, supplyMode] = posVal.split('|');
+    const isInterstate = supplyMode === 'inter';
+    const overallDisc = Math.max(0, Number($('billOverallDisc')?.value) || 0);
+    const autoRound = Boolean($('billAutoRound')?.checked);
 
-    let metalSum = 0, makingSum = 0, stoneSum = 0;
+    let grossSum = 0, lessSum = 0, netSum = 0, metalSum = 0, makingSum = 0, stoneSum = 0, huidFeeSum = 0, rowDiscSum = 0;
     const lines = billRows.map((row) => {
-      const metal = (Number(row.wt) || 0) * (Number(row.rate) || 0);
-      const making = metal * ((Number(row.makingPct) || 0) / 100);
-      const stone = Number(row.stone) || 0;
-      const taxable = metal + making + stone;
-      metalSum += metal; makingSum += making; stoneSum += stone;
-      return { ...row, metal, making, stone, taxable };
+      const grossWt = Math.max(0, Number(row.grossWt) || 0);
+      const lessWt = Math.min(grossWt, Math.max(0, Number(row.lessWt) || 0));
+      const netWt = Math.max(0, grossWt - lessWt);
+      const rate = Math.max(0, Number(row.rate) || 0);
+      const metal = netWt * rate;
+      const mVal = Math.max(0, Number(row.makingVal) || 0);
+      const making = row.makingType === 'pg' ? netWt * mVal
+        : row.makingType === 'flat' ? mVal
+        : metal * (mVal / 100);
+      const stone = Math.max(0, Number(row.stone) || 0);
+      const huidFee = Math.max(0, Number(row.huidFee) || 0);
+      const disc = Math.max(0, Number(row.disc) || 0);
+      const taxable = Math.max(0, metal + making + stone + huidFee - disc);
+      grossSum += grossWt; lessSum += lessWt; netSum += netWt;
+      metalSum += metal; makingSum += making; stoneSum += stone; huidFeeSum += huidFee; rowDiscSum += disc;
+      return { ...row, grossWt, lessWt, netWt, wt: netWt, rate, metal, making, stone, huidFee, disc, taxable };
     });
-    const taxableTotal = metalSum + makingSum + stoneSum;
-    const gstTotal = separate
-      ? ((metalSum + stoneSum) * (metalGstPct / 100)) + (makingSum * (makingGstPct / 100))
+
+    const exComputed = exRows.map((ex) => {
+      const gw = Math.max(0, Number(ex.grossWt) || 0);
+      const sd = Math.min(gw, Math.max(0, Number(ex.stoneDed) || 0));
+      const netAfterStone = Math.max(0, gw - sd);
+      const melt = Math.min(40, Math.max(0, Number(ex.meltPct) || 0));
+      const fineWt = netAfterStone * (1 - melt / 100);
+      const rate = rateForPurity(ex.purityKey || '22k');
+      const value = Math.round(fineWt * rate);
+      return { ...ex, grossWt: gw, stoneDed: sd, netWt: fineWt, rate, value };
+    });
+    const exCredit = exComputed.reduce((s, x) => s + x.value, 0);
+
+    const subTaxable = Math.max(0, metalSum + makingSum + stoneSum + huidFeeSum - rowDiscSum);
+    const taxableTotal = Math.max(0, subTaxable - overallDisc);
+    const rawGst = separate
+      ? (Math.max(0, metalSum + stoneSum + huidFeeSum - rowDiscSum - overallDisc) * (metalGstPct / 100)) + (makingSum * (makingGstPct / 100))
       : taxableTotal * (metalGstPct / 100);
-    const cgst = gstTotal / 2;
-    const sgst = gstTotal / 2;
-    const grandTotal = Math.max(0, Math.round(taxableTotal + gstTotal - exCredit));
-    const balanceDue = Math.max(0, grandTotal - paid);
-    return { lines, metalGstPct, makingGstPct, separate, taxableTotal, cgst, sgst, gstTotal, exCredit, grandTotal, paid, balanceDue };
+    const billType = $('billType')?.value || 'tax_invoice';
+    const gstTotal = billType === 'tax_invoice' ? rawGst : 0;
+    const cgst = isInterstate ? 0 : gstTotal / 2;
+    const sgst = isInterstate ? 0 : gstTotal / 2;
+    const igst = isInterstate ? gstTotal : 0;
+
+    const exactGrand = Math.max(0, taxableTotal + gstTotal - exCredit);
+    const grandTotal = autoRound ? Math.round(exactGrand) : Number(exactGrand.toFixed(2));
+    const roundOff = autoRound ? Number((grandTotal - exactGrand).toFixed(2)) : 0;
+
+    const paymentSplit = {
+      cash: Math.max(0, Number($('payCash')?.value) || 0),
+      upi: Math.max(0, Number($('payUpi')?.value) || 0),
+      card: Math.max(0, Number($('payCard')?.value) || 0),
+      bank: Math.max(0, Number($('payBank')?.value) || 0),
+      advance: Math.max(0, Number($('payAdvance')?.value) || 0)
+    };
+    const paid = Object.values(paymentSplit).reduce((s, v) => s + v, 0);
+    const balanceDue = Math.max(0, Math.round(grandTotal - paid));
+    const modeParts = Object.entries(paymentSplit).filter(([, v]) => v > 0).map(([k, v]) => `${k.toUpperCase()}:${inr(v)}`);
+    const paymentMode = modeParts.length ? modeParts.join(' + ') : 'Unpaid / Credit';
+
+    return {
+      billType, placeOfSupply, isInterstate, lines, exComputed, exCredit,
+      grossSum, lessSum, netSum, metalSum, makingSum, stoneSum, huidFeeSum, rowDiscSum, overallDisc,
+      metalGstPct, makingGstPct, separate, taxableTotal, cgst, sgst, igst, gstTotal,
+      roundOff, grandTotal, paymentSplit, paymentMode, paid, balanceDue
+    };
   }
 
   function renderBill() {
@@ -404,60 +711,257 @@
     if (tbody) {
       tbody.innerHTML = calc.lines.map((row, idx) => `
         <tr>
-          <td><input type="text" data-br="${idx}" data-k="desc" value="${esc(row.desc)}" style="min-width:140px;padding:5px" /></td>
-          <td><input type="text" data-br="${idx}" data-k="hsn" value="${esc(row.hsn)}" style="width:62px;padding:5px" /></td>
-          <td><input type="text" data-br="${idx}" data-k="purity" value="${esc(row.purity)}" style="width:78px;padding:5px" /></td>
-          <td><input type="text" data-br="${idx}" data-k="huid" value="${esc(row.huid)}" maxlength="12" style="width:76px;padding:5px" placeholder="HUID" /></td>
-          <td><input type="number" step="0.01" data-br="${idx}" data-k="wt" value="${row.wt}" style="width:68px;padding:5px" /></td>
-          <td><input type="number" data-br="${idx}" data-k="rate" value="${row.rate}" style="width:76px;padding:5px" /></td>
-          <td><input type="number" step="0.5" data-br="${idx}" data-k="makingPct" value="${row.makingPct}" style="width:60px;padding:5px" /></td>
-          <td><input type="number" data-br="${idx}" data-k="stone" value="${row.stone}" style="width:72px;padding:5px" /></td>
+          <td>
+            <input type="text" data-br="${idx}" data-k="desc" value="${esc(row.desc)}" style="min-width:155px;padding:5px" />
+            ${row.stockCode ? `<div style="font-size:.66rem;color:var(--emerald);font-weight:700">📦 ${esc(row.stockCode)}</div>` : ''}
+          </td>
+          <td>
+            <select data-br="${idx}" data-k="hsn" style="width:68px;padding:5px">
+              ${['7113', '7114', '7118', '7102'].map((h) => `<option value="${h}" ${row.hsn === h ? 'selected' : ''}>${h}</option>`).join('')}
+            </select>
+          </td>
+          <td>
+            <select data-br="${idx}" data-k="purityKey" style="width:86px;padding:5px">
+              ${PURITY_OPTS.map((p) => `<option value="${p.key}" ${row.purityKey === p.key ? 'selected' : ''}>${p.label}</option>`).join('')}
+            </select>
+          </td>
+          <td><input type="text" data-br="${idx}" data-k="huid" value="${esc(row.huid)}" maxlength="12" style="width:74px;padding:5px;text-transform:uppercase" placeholder="HUID" /></td>
+          <td><input type="number" step="0.01" min="0" data-br="${idx}" data-k="grossWt" value="${row.grossWt}" style="width:64px;padding:5px" /></td>
+          <td><input type="number" step="0.01" min="0" data-br="${idx}" data-k="lessWt" value="${row.lessWt}" style="width:58px;padding:5px" /></td>
+          <td><strong>${row.netWt.toFixed(2)}</strong></td>
+          <td><input type="number" min="0" data-br="${idx}" data-k="rate" value="${row.rate}" style="width:72px;padding:5px" /></td>
+          <td>
+            <div style="display:flex;gap:3px">
+              <select data-br="${idx}" data-k="makingType" style="width:50px;padding:4px">
+                <option value="pct" ${row.makingType === 'pct' ? 'selected' : ''}>%</option>
+                <option value="pg" ${row.makingType === 'pg' ? 'selected' : ''}>₹/g</option>
+                <option value="flat" ${row.makingType === 'flat' ? 'selected' : ''}>₹</option>
+              </select>
+              <input type="number" step="0.5" min="0" data-br="${idx}" data-k="makingVal" value="${row.makingVal}" style="width:56px;padding:4px" />
+            </div>
+          </td>
+          <td><input type="number" min="0" data-br="${idx}" data-k="stone" value="${row.stone}" style="width:66px;padding:5px" /></td>
+          <td><input type="number" min="0" data-br="${idx}" data-k="huidFee" value="${row.huidFee}" style="width:56px;padding:5px" /></td>
+          <td><input type="number" min="0" data-br="${idx}" data-k="disc" value="${row.disc}" style="width:60px;padding:5px" /></td>
           <td><strong>${inr(row.taxable)}</strong></td>
           <td>${billRows.length > 1 ? `<button type="button" class="btn btn-danger btn-sm" data-br-del="${idx}">×</button>` : ''}</td>
         </tr>
       `).join('');
     }
-    const s = ctx().state.settings || {};
-    if ($('pbShopGst')) $('pbShopGst').textContent = `GSTIN: ${s.gstin || 'Unregistered / Editable'} · State Code: ${s.shopStateCode || '10'} (Bihar)`;
-    if ($('pbMeta')) $('pbMeta').innerHTML = `No: <strong>${esc($('billNo')?.value)}</strong><br>Date: ${esc($('billDate')?.value)}<br>Mode: ${esc($('billPayMode')?.value)}`;
-    if ($('pbCustomer')) $('pbCustomer').innerHTML = `<strong>Bill To:</strong> ${esc($('billCustName')?.value || 'Walk-in Customer')} ${$('billCustPhone')?.value ? `· ${esc($('billCustPhone').value)}` : ''}<br>${esc($('billCustAddr')?.value || '')} ${$('billCustGstin')?.value ? `· GSTIN: ${esc($('billCustGstin').value)}` : ''}`;
-    if ($('pbRows')) {
-      $('pbRows').innerHTML = calc.lines.map((r) => `
-        <tr>
-          <td>${esc(r.desc)}</td><td>${esc(r.hsn)}</td><td>${esc(r.purity)}</td><td>${esc(r.huid || '—')}</td>
-          <td>${Number(r.wt || 0).toFixed(2)} g</td><td>${inr(r.rate)}</td><td>${inr(r.metal)}</td>
-          <td>${inr(r.making)} (${r.makingPct}%)</td><td>${inr(r.stone)}</td><td><strong>${inr(r.taxable)}</strong></td>
-        </tr>
-      `).join('');
-    }
-    if ($('pbTotals')) {
-      $('pbTotals').innerHTML = `
-        <div class="bt-row"><span>Taxable Value</span><strong>${inr(calc.taxableTotal)}</strong></div>
-        <div class="bt-row"><span>CGST (${calc.separate ? `${calc.metalGstPct / 2}% metal + ${calc.makingGstPct / 2}% making` : `${calc.metalGstPct / 2}%`})</span><strong>${inr(calc.cgst)}</strong></div>
-        <div class="bt-row"><span>SGST (${calc.separate ? `${calc.metalGstPct / 2}% metal + ${calc.makingGstPct / 2}% making` : `${calc.metalGstPct / 2}%`})</span><strong>${inr(calc.sgst)}</strong></div>
-        ${calc.exCredit > 0 ? `<div class="bt-row"><span>Less: Old Gold Exchange (${esc($('billExNote')?.value || '')})</span><strong>− ${inr(calc.exCredit)}</strong></div>` : ''}
-        <div class="bt-row bt-grand"><span>Grand Total</span><span>${inr(calc.grandTotal)}</span></div>
-        <div class="bt-row"><span>Amount Paid</span><strong>${inr(calc.paid)}</strong></div>
-        <div class="bt-row"><span>Balance Due</span><strong>${inr(calc.balanceDue)}</strong></div>
-      `;
+
+    if ($('billItemsSummary')) {
+      $('billItemsSummary').innerHTML = [
+        `Items: <strong>${calc.lines.length}</strong>`,
+        `Gross: <strong>${calc.grossSum.toFixed(2)} g</strong>`,
+        `Net: <strong>${calc.netSum.toFixed(2)} g</strong>`,
+        `Metal: <strong>${inr(calc.metalSum)}</strong>`,
+        `Making: <strong>${inr(calc.makingSum)}</strong>`,
+        `Stone: <strong>${inr(calc.stoneSum)}</strong>`,
+        `HUID Fee: <strong>${inr(calc.huidFeeSum)}</strong>`,
+        calc.rowDiscSum + calc.overallDisc > 0 ? `Disc: <strong>− ${inr(calc.rowDiscSum + calc.overallDisc)}</strong>` : ''
+      ].filter(Boolean).map((t) => `<span class="stat-chip">${t}</span>`).join('');
     }
 
-    const invoices = Array.isArray(ctx().state.invoices) ? ctx().state.invoices : [];
-    if ($('savedBillsBody')) {
-      $('savedBillsEmpty').hidden = invoices.length > 0;
-      $('savedBillsBody').innerHTML = invoices.map((b) => `
-        <tr>
-          <td><strong>${esc(b.invoice_no)}</strong></td>
-          <td>${esc(b.invoice_date)}</td>
-          <td>${esc(b.customer_name)}<br><small>${esc(b.customer_phone)}</small></td>
-          <td>${inr(b.taxable_value)}</td>
-          <td>${inr(Number(b.cgst_amount || 0) + Number(b.sgst_amount || 0))}</td>
-          <td><strong>${inr(b.grand_total)}</strong></td>
-          <td>${inr(b.balance_due)}</td>
-          <td><button type="button" class="btn btn-danger btn-sm" data-bill-del="${esc(b.id)}">Del</button></td>
-        </tr>
-      `).join('');
+    // Exchange rows UI
+    if ($('billExWrap')) {
+      $('billExWrap').innerHTML = exRows.length === 0
+        ? '<small style="color:var(--muted)">No old gold/silver exchange added. Click “+ Add Old Exchange Item” if customer is exchanging old jewellery.</small>'
+        : exRows.map((ex, idx) => {
+          const c = calc.exComputed[idx];
+          return `
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;font-size:.8rem">
+              <input type="text" data-ex="${idx}" data-k="desc" value="${esc(ex.desc)}" placeholder="Old item" style="width:130px;padding:5px;border:1px solid var(--line);border-radius:5px" />
+              <select data-ex="${idx}" data-k="purityKey" style="padding:5px;border:1px solid var(--line);border-radius:5px">
+                ${PURITY_OPTS.map((p) => `<option value="${p.key}" ${ex.purityKey === p.key ? 'selected' : ''}>${p.label}</option>`).join('')}
+              </select>
+              <label>G:<input type="number" step="0.01" min="0" data-ex="${idx}" data-k="grossWt" value="${ex.grossWt}" style="width:62px;padding:4px;margin-left:2px" /></label>
+              <label>Ded:<input type="number" step="0.01" min="0" data-ex="${idx}" data-k="stoneDed" value="${ex.stoneDed}" style="width:54px;padding:4px;margin-left:2px" /></label>
+              <label>Melt%:<input type="number" step="0.5" min="0" max="40" data-ex="${idx}" data-k="meltPct" value="${ex.meltPct}" style="width:50px;padding:4px;margin-left:2px" /></label>
+              <span class="stat-chip">Net: ${c.netWt.toFixed(2)}g × ${inr(c.rate)} = <strong>${inr(c.value)}</strong></span>
+              <button type="button" class="btn btn-danger btn-sm" data-ex-del="${idx}">×</button>
+            </div>
+          `;
+        }).join('');
     }
+
+    if ($('billPayStatusLine')) {
+      $('billPayStatusLine').innerHTML = calc.balanceDue > 0
+        ? `Grand Total: <strong>${inr(calc.grandTotal)}</strong> · Paid: <strong style="color:#065f46">${inr(calc.paid)}</strong> · <span style="color:#b42318">Balance Due: ${inr(calc.balanceDue)}</span>`
+        : `<span style="color:#065f46">✓ Full Payment Matched: ${inr(calc.paid)} / ${inr(calc.grandTotal)}</span>`;
+    }
+
+    // PAN Mandatory IT Rule 114B warning (≥ ₹2,00,000)
+    if ($('billPanWarning')) {
+      $('billPanWarning').hidden = !(calc.billType === 'tax_invoice' && calc.grandTotal >= 200000 && !($('billCustPan')?.value || '').trim());
+    }
+
+    // Printable Invoice Sheet
+    const s = ctx().state.settings || {};
+    const admin = ctx().state.admin || {};
+    const docTitles = { tax_invoice: 'TAX INVOICE', estimate: 'ESTIMATE / QUOTATION', advance: 'ADVANCE RECEIPT' };
+    if ($('pbDocTitle')) $('pbDocTitle').textContent = docTitles[calc.billType] || 'TAX INVOICE';
+    if ($('pbShopGst')) $('pbShopGst').textContent = `GSTIN: ${s.gstin || 'Unregistered / Editable'} · State Code: ${s.shopStateCode || '10'} (Bihar)`;
+    if ($('pbMeta')) $('pbMeta').innerHTML = `No: <strong>${esc($('billNo')?.value)}</strong><br>Date: ${esc($('billDate')?.value)}<br>Supply: ${esc(calc.placeOfSupply)}<br>Billed By: <strong>${esc($('billSalesperson')?.value.trim() || admin.staffId || admin.fullName || 'Staff')}</strong>`;
+    if ($('pbCustomer')) $('pbCustomer').innerHTML = `
+      <div><strong>Bill To:</strong> ${esc($('billCustName')?.value || 'Walk-in Customer')} ${$('billCustPhone')?.value ? `· ${esc($('billCustPhone').value)}` : ''}<br>${esc($('billCustAddr')?.value || '')}</div>
+      <div style="text-align:right">${$('billCustPan')?.value ? `PAN: <strong>${esc($('billCustPan').value.toUpperCase())}</strong><br>` : ''}${$('billCustGstin')?.value ? `GSTIN: <strong>${esc($('billCustGstin').value.toUpperCase())}</strong>` : ''}</div>
+    `;
+    if ($('pbRows')) {
+      $('pbRows').innerHTML = calc.lines.map((r) => {
+        const mkLbl = r.makingType === 'pg' ? `₹${r.makingVal}/g` : r.makingType === 'flat' ? 'Flat' : `${r.makingVal}%`;
+        return `
+          <tr>
+            <td>${esc(r.desc)}${r.stockCode ? ` <small>[${esc(r.stockCode)}]</small>` : ''}</td>
+            <td>${esc(r.hsn)}</td><td>${esc(r.purity)}</td><td>${esc(r.huid || '—')}</td>
+            <td class="num">${r.grossWt.toFixed(2)}</td><td class="num">${r.lessWt.toFixed(2)}</td>
+            <td class="num"><strong>${r.netWt.toFixed(2)}</strong></td>
+            <td class="num">${inr(r.rate)}</td><td class="num">${inr(r.metal)}</td>
+            <td class="num">${inr(r.making)} <small>(${mkLbl})</small></td>
+            <td class="num">${inr(r.stone + r.huidFee)}</td>
+            <td class="num">${r.disc > 0 ? '−' + inr(r.disc) : '—'}</td>
+            <td class="num"><strong>${inr(r.taxable)}</strong></td>
+          </tr>
+        `;
+      }).join('');
+    }
+    if ($('pbExchangeBox')) {
+      $('pbExchangeBox').innerHTML = calc.exComputed.length > 0
+        ? `<div style="margin:6px 0 10px;padding:7px 10px;background:#fefce8;border:1px solid #eab308;border-radius:6px;font-size:.74rem">
+            <strong>Old Gold / Silver Exchange Adjusted:</strong>
+            ${calc.exComputed.map((x) => `${esc(x.desc)} (${x.grossWt.toFixed(2)}g gross, ${x.meltPct}% melt → ${x.netWt.toFixed(2)}g net = <strong>${inr(x.value)}</strong>)`).join(' · ')}
+          </div>`
+        : '';
+    }
+    if ($('pbWordsAndPay')) {
+      $('pbWordsAndPay').innerHTML = `
+        <strong>Amount in Words:</strong><br>${esc(amountInWordsINR(calc.grandTotal))}<br>
+        <div style="margin-top:6px;border-top:1px dashed var(--line);padding-top:6px">
+          <strong>Payment Breakup:</strong> ${esc(calc.paymentMode)}<br>
+          ${$('billNote')?.value ? `<strong>Note:</strong> ${esc($('billNote').value)}` : ''}
+        </div>
+      `;
+    }
+    if ($('pbTotals')) {
+      const gstRows = calc.billType === 'tax_invoice'
+        ? (calc.isInterstate
+          ? `<div class="bt-row"><span>IGST (${calc.separate ? `${calc.metalGstPct}% / ${calc.makingGstPct}%` : `${calc.metalGstPct}%`})</span><strong>${inr(calc.igst)}</strong></div>`
+          : `<div class="bt-row"><span>CGST (${calc.separate ? `${calc.metalGstPct / 2}% / ${calc.makingGstPct / 2}%` : `${calc.metalGstPct / 2}%`})</span><strong>${inr(calc.cgst)}</strong></div>
+             <div class="bt-row"><span>SGST (${calc.separate ? `${calc.metalGstPct / 2}% / ${calc.makingGstPct / 2}%` : `${calc.metalGstPct / 2}%`})</span><strong>${inr(calc.sgst)}</strong></div>`)
+        : `<div class="bt-row"><span><em>Non-GST ${calc.billType === 'estimate' ? 'Estimate' : 'Advance Receipt'}</em></span><span>—</span></div>`;
+      $('pbTotals').innerHTML = `
+        <div class="bt-row"><span>Net Weight Total</span><strong>${calc.netSum.toFixed(2)} g</strong></div>
+        <div class="bt-row"><span>Taxable Value${calc.overallDisc > 0 ? ` (after −${inr(calc.overallDisc)} disc)` : ''}</span><strong>${inr(calc.taxableTotal)}</strong></div>
+        ${gstRows}
+        ${calc.exCredit > 0 ? `<div class="bt-row"><span>Less: Old Exchange</span><strong>− ${inr(calc.exCredit)}</strong></div>` : ''}
+        ${calc.roundOff !== 0 ? `<div class="bt-row"><span>Round Off</span><span>${calc.roundOff > 0 ? '+' : ''}₹${calc.roundOff.toFixed(2)}</span></div>` : ''}
+        <div class="bt-row bt-grand"><span>Grand Total</span><span>${inr(calc.grandTotal)}</span></div>
+        <div class="bt-row"><span>Total Paid</span><strong>${inr(calc.paid)}</strong></div>
+        <div class="bt-row"><span>Balance Due</span><strong style="color:${calc.balanceDue > 0 ? '#b42318' : '#065f46'}">${inr(calc.balanceDue)}</strong></div>
+      `;
+    }
+    if ($('pbTerms')) {
+      $('pbTerms').textContent = s.billTerms || 'Terms: Goods once sold can be exchanged as per showroom policy with original bill & HUID intact. GST rates are CA-configurable. Subject to Motihari jurisdiction.';
+    }
+
+    // Saved Bills Register (in Billing tab)
+    const invoices = Array.isArray(ctx().state.invoices) ? ctx().state.invoices : [];
+    const bq = ($('billSearch')?.value || '').trim().toLowerCase();
+    const filteredInvs = invoices.filter((b) => !bq || `${b.invoice_no} ${b.customer_name} ${b.customer_phone} ${b.billed_by_staff_id} ${b.created_by} ${b.salesperson}`.toLowerCase().includes(bq));
+    if ($('savedBillsSummary')) {
+      const sum = invoices.reduce((a, b) => a + Number(b.grand_total || 0), 0);
+      $('savedBillsSummary').textContent = `${invoices.length} saved bill${invoices.length === 1 ? '' : 's'} · Total value ${inr(sum)} · Every bill stamped with Staff ID.`;
+    }
+    if ($('savedBillsBody')) {
+      $('savedBillsEmpty').hidden = filteredInvs.length > 0;
+      const priv = Boolean(ctx().state.privileged);
+      const tLbl = { tax_invoice: 'TAX INV', estimate: 'ESTIMATE', advance: 'ADVANCE' };
+      $('savedBillsBody').innerHTML = filteredInvs.map((b) => {
+        const cnt = Array.isArray(b.items) ? b.items.length : 0;
+        const gst = Number(b.cgst_amount || 0) + Number(b.sgst_amount || 0) + Number(b.igst_amount || 0);
+        const waMsg = `Namaste ${b.customer_name} ji! Thank you for shopping at Yamuna Prasad Krishna Kumar Jewellers, Motihari.\nBill No: ${b.invoice_no} (${b.invoice_date})\nItems: ${cnt}\nGrand Total: ${inr(b.grand_total)}\nPaid: ${inr(b.amount_paid)}\nBalance: ${inr(b.balance_due)}\nBilled By: ${b.billed_by_staff_id || b.created_by || 'Staff'}`;
+        return `
+          <tr>
+            <td><strong>${esc(b.invoice_no)}</strong><br><span class="tier-badge tier-normal">${tLbl[b.bill_type] || 'TAX INV'}</span></td>
+            <td>${esc(b.invoice_date)}</td>
+            <td>${esc(b.customer_name)}<br><small>${esc(b.customer_phone)}</small></td>
+            <td><strong>${esc(b.billed_by_staff_id || b.created_by || '—')}</strong>${b.salesperson ? `<br><small>${esc(b.salesperson)}</small>` : ''}</td>
+            <td>${cnt} pc · ${Number(b.total_net_wt || 0).toFixed(2)} g</td>
+            <td>${inr(b.taxable_value)}<br><small>GST: ${inr(gst)}</small></td>
+            <td><strong>${inr(b.grand_total)}</strong></td>
+            <td>Paid: ${inr(b.amount_paid)}<br><small style="color:${Number(b.balance_due) > 0 ? '#b42318' : '#065f46'}">Bal: ${inr(b.balance_due)}</small></td>
+            <td style="display:flex;flex-direction:column;gap:4px">
+              <button type="button" class="btn btn-outline btn-sm" data-bill-load="${esc(b.id)}">View/Print</button>
+              ${b.customer_phone ? `<a class="btn btn-wa btn-sm" target="_blank" rel="noopener" href="${waLink(b.customer_phone, waMsg)}">WhatsApp</a>` : ''}
+              ${priv ? `<button type="button" class="btn btn-danger btn-sm" data-bill-del="${esc(b.id)}">Del</button>` : ''}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+  }
+
+  function loadBillIntoBuilder(inv) {
+    if (!inv) return;
+    $('billType').value = inv.bill_type || 'tax_invoice';
+    $('billNo').value = inv.invoice_no || '';
+    $('billDate').value = inv.invoice_date || todayStr();
+    $('billCustName').value = inv.customer_name || '';
+    $('billCustPhone').value = inv.customer_phone || '';
+    $('billCustAddr').value = inv.customer_address || '';
+    $('billCustGstin').value = inv.customer_gstin || '';
+    if ($('billCustPan')) $('billCustPan').value = inv.customer_pan || '';
+    if ($('billSalesperson')) $('billSalesperson').value = inv.salesperson || inv.billed_by_staff_id || '';
+    if ($('billPos')) $('billPos').value = `${inv.place_of_supply || '10-Bihar'}|${inv.is_interstate ? 'inter' : 'intra'}`;
+    if ($('billOverallDisc')) $('billOverallDisc').value = Number(inv.discount_amount) || 0;
+    if ($('billNote')) $('billNote').value = inv.note || '';
+    billRows = (Array.isArray(inv.items) && inv.items.length ? inv.items : []).map((it) => ({
+      stockId: it.stockId || '',
+      stockCode: it.stockCode || '',
+      desc: it.desc || 'Jewellery',
+      hsn: it.hsn || '7113',
+      purityKey: it.purityKey || '22k',
+      purity: it.purity || '22K (916)',
+      huid: it.huid || '',
+      grossWt: Number(it.grossWt ?? it.wt ?? 0),
+      lessWt: Number(it.lessWt ?? 0),
+      rate: Number(it.rate || 0),
+      makingType: it.makingType || 'pct',
+      makingVal: Number(it.makingVal ?? it.makingPct ?? 10),
+      stone: Number(it.stone || 0),
+      huidFee: Number(it.huidFee || 0),
+      disc: Number(it.disc || 0)
+    }));
+    if (billRows.length === 0) addBillRow();
+    exRows = Array.isArray(inv.exchange_items) ? inv.exchange_items.map((x) => ({
+      desc: x.desc || 'Old Gold', purityKey: x.purityKey || '22k',
+      grossWt: Number(x.grossWt || 0), stoneDed: Number(x.stoneDed || 0), meltPct: Number(x.meltPct ?? 5)
+    })) : [];
+    const sp = inv.payment_split && typeof inv.payment_split === 'object' ? inv.payment_split : {};
+    $('payCash').value = Number(sp.cash || 0);
+    $('payUpi').value = Number(sp.upi || 0);
+    $('payCard').value = Number(sp.card || 0);
+    $('payBank').value = Number(sp.bank || 0);
+    $('payAdvance').value = Number(sp.advance || 0);
+    if (!Object.values(sp).some((v) => Number(v) > 0) && Number(inv.amount_paid) > 0) {
+      $('payCash').value = Number(inv.amount_paid);
+    }
+    // Jump to Billing tab & scroll to printable bill
+    document.querySelector('[data-tab="billing"]')?.click();
+    renderBill();
+    $('printableBill')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    ctx().toast(`Loaded bill ${inv.invoice_no} — ready to view or print!`);
+  }
+
+  function resetBlankBill() {
+    const t = $('billType')?.value || 'tax_invoice';
+    $('billNo').value = nextInvoiceNumber(t);
+    $('billDate').value = todayStr();
+    ['billCustName', 'billCustPhone', 'billCustAddr', 'billCustGstin', 'billCustPan', 'billNote'].forEach((id) => { if ($(id)) $(id).value = ''; });
+    ['payCash', 'payUpi', 'payCard', 'payBank', 'payAdvance', 'billOverallDisc'].forEach((id) => { if ($(id)) $(id).value = 0; });
+    billRows = [];
+    exRows = [];
+    addBillRow();
+    ctx().toast('Ready for a new bill!');
   }
 
   /* -------------------------------------------------------------------------
@@ -651,63 +1155,204 @@
             invoicePrefix: $('gstPrefix').value.trim(),
             metalGstPct: Number($('gstMetalPct').value) || 3,
             makingGstPct: Number($('gstMakingPct').value) || 5,
+            huidChargeDefault: Number($('gstHuidFee').value) || 0,
+            billTerms: $('gstTerms').value.trim(),
             separateMakingGst: $('gstSeparate').checked
           })
         });
         await ctx().loadOverview();
-        ctx().toast('Editable GST settings saved!');
+        ctx().toast('Editable GST settings & bill terms saved!');
       } catch (err) { ctx().toast(err.message, true); }
     });
 
-    $('addBillRowBtn')?.addEventListener('click', addBillRow);
+    $('addBillRowBtn')?.addEventListener('click', () => addBillRow());
+    $('newBlankBillBtn')?.addEventListener('click', resetBlankBill);
+    $('addFromStockBtn')?.addEventListener('click', () => {
+      const id = $('billStockPick')?.value;
+      if (!id) { ctx().toast('Select a stock item first.', true); return; }
+      const it = (ctx().state.inventory || []).find((x) => x.id === id);
+      if (!it) return;
+      const pk = it.purity_key === 'silver' ? 'silver925' : (['24k', '22k', '18k'].includes(it.purity_key) ? it.purity_key : '22k');
+      addBillRow({
+        stockId: it.id,
+        stockCode: it.item_code,
+        desc: it.title,
+        hsn: it.category === 'coin' ? '7118' : (it.purity_key === 'silver' ? '7114' : '7113'),
+        purityKey: pk,
+        purity: it.purity || (PURITY_OPTS.find((p) => p.key === pk)?.label || '22K (916)'),
+        huid: it.huid || '',
+        grossWt: Number(it.gross_weight || it.net_weight || 0),
+        lessWt: Math.max(0, Number(it.gross_weight || 0) - Number(it.net_weight || 0))
+      });
+      $('billStockPick').value = '';
+      ctx().toast(`Added ${it.item_code} from live stock!`);
+    });
+    $('addExRowBtn')?.addEventListener('click', addExRow);
+
     $('billItemsBody')?.addEventListener('input', (e) => {
       const inp = e.target.closest('[data-br]');
-      if (!inp) return;
+      if (!inp || inp.tagName === 'SELECT') return;
       const idx = Number(inp.dataset.br);
       const k = inp.dataset.k;
-      billRows[idx][k] = ['wt', 'rate', 'makingPct', 'stone'].includes(k) ? Number(inp.value) || 0 : inp.value;
+      billRows[idx][k] = ['grossWt', 'lessWt', 'rate', 'makingVal', 'stone', 'huidFee', 'disc'].includes(k) ? Number(inp.value) || 0 : inp.value;
+      renderBill();
+    });
+    $('billItemsBody')?.addEventListener('change', (e) => {
+      const sel = e.target.closest('select[data-br]');
+      if (!sel) return;
+      const idx = Number(sel.dataset.br);
+      const k = sel.dataset.k;
+      billRows[idx][k] = sel.value;
+      if (k === 'purityKey') {
+        const opt = PURITY_OPTS.find((p) => p.key === sel.value);
+        billRows[idx].purity = opt ? opt.label : sel.value;
+        billRows[idx].rate = rateForPurity(sel.value);
+        if (sel.value.includes('silver')) billRows[idx].hsn = '7114';
+      }
       renderBill();
     });
     $('billItemsBody')?.addEventListener('click', (e) => {
       const del = e.target.closest('[data-br-del]');
       if (del) { billRows.splice(Number(del.dataset.brDel), 1); renderBill(); }
     });
-    ['billNo', 'billDate', 'billPayMode', 'billCustName', 'billCustPhone', 'billCustGstin', 'billCustAddr',
-      'billExCredit', 'billExNote', 'billPaid', 'gstMetalPct', 'gstMakingPct', 'gstSeparate'].forEach((id) => {
+
+    $('billExWrap')?.addEventListener('input', (e) => {
+      const inp = e.target.closest('[data-ex]');
+      if (!inp || inp.tagName === 'SELECT') return;
+      const idx = Number(inp.dataset.ex);
+      const k = inp.dataset.k;
+      exRows[idx][k] = ['grossWt', 'stoneDed', 'meltPct'].includes(k) ? Number(inp.value) || 0 : inp.value;
+      renderBill();
+    });
+    $('billExWrap')?.addEventListener('change', (e) => {
+      const sel = e.target.closest('select[data-ex]');
+      if (!sel) return;
+      exRows[Number(sel.dataset.ex)][sel.dataset.k] = sel.value;
+      renderBill();
+    });
+    $('billExWrap')?.addEventListener('click', (e) => {
+      const del = e.target.closest('[data-ex-del]');
+      if (del) { exRows.splice(Number(del.dataset.exDel), 1); renderBill(); }
+    });
+
+    $('billType')?.addEventListener('change', () => {
+      $('billNo').value = nextInvoiceNumber($('billType').value);
+      renderBill();
+    });
+    ['billNo', 'billDate', 'billPos', 'billCustName', 'billCustPhone', 'billCustPan', 'billCustGstin', 'billSalesperson', 'billCustAddr',
+      'billOverallDisc', 'billNote', 'billAutoRound', 'payCash', 'payUpi', 'payCard', 'payBank', 'payAdvance',
+      'gstMetalPct', 'gstMakingPct', 'gstSeparate'].forEach((id) => {
       $(id)?.addEventListener('input', renderBill);
       $(id)?.addEventListener('change', renderBill);
     });
-    $('printBillBtn')?.addEventListener('click', () => window.print());
+    $('billSearch')?.addEventListener('input', renderBill);
+
+    $('fillFullCashBtn')?.addEventListener('click', () => {
+      const c = computeBill();
+      ['payUpi', 'payCard', 'payBank', 'payAdvance'].forEach((id) => { $(id).value = 0; });
+      $('payCash').value = Math.round(c.grandTotal);
+      renderBill();
+    });
+    $('fillFullUpiBtn')?.addEventListener('click', () => {
+      const c = computeBill();
+      ['payCash', 'payCard', 'payBank', 'payAdvance'].forEach((id) => { $(id).value = 0; });
+      $('payUpi').value = Math.round(c.grandTotal);
+      renderBill();
+    });
+
+    $('printBillBtn')?.addEventListener('click', () => {
+      $('printableBill')?.classList.remove('bill-thermal');
+      window.print();
+    });
+    $('printThermalBtn')?.addEventListener('click', () => {
+      $('printableBill')?.classList.add('bill-thermal');
+      window.print();
+      setTimeout(() => $('printableBill')?.classList.remove('bill-thermal'), 1200);
+    });
+    $('waBillShareBtn')?.addEventListener('click', () => {
+      const c = computeBill();
+      const ph = $('billCustPhone')?.value || '';
+      const nm = $('billCustName')?.value || 'Valued Customer';
+      const msg = `Namaste ${nm} ji! Yamuna Prasad Krishna Kumar Jewellers (Motihari)\n` +
+        `Bill No: ${$('billNo').value} (${$('billDate').value})\n` +
+        `Items: ${c.lines.length} | Net Wt: ${c.netSum.toFixed(2)} g\n` +
+        `Taxable: ${inr(c.taxableTotal)} | GST: ${inr(c.gstTotal)}\n` +
+        (c.exCredit > 0 ? `Old Exchange: −${inr(c.exCredit)}\n` : '') +
+        `Grand Total: ${inr(c.grandTotal)}\nPaid: ${inr(c.paid)} | Balance: ${inr(c.balanceDue)}\nDhanyawad!`;
+      if (!digits(ph)) { ctx().toast('Enter customer 10-digit mobile number to send on WhatsApp.', true); return; }
+      window.open(waLink(ph, msg), '_blank', 'noopener');
+    });
+
     $('saveBillBtn')?.addEventListener('click', async () => {
       const calc = computeBill();
+      if (!$('billCustName').value.trim()) { ctx().toast('Enter Customer Name.', true); return; }
+      const markStockIds = $('billMarkSold')?.checked ? calc.lines.map((l) => l.stockId).filter(Boolean) : [];
+      const btn = $('saveBillBtn');
+      const orig = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
       try {
-        await ctx().api('/api/admin/invoices', {
+        const res = await ctx().api('/api/admin/invoices', {
           method: 'POST',
           body: JSON.stringify({
+            billType: calc.billType,
             invoiceNo: $('billNo').value.trim(),
             invoiceDate: $('billDate').value || todayStr(),
+            placeOfSupply: calc.placeOfSupply,
+            isInterstate: calc.isInterstate,
             customerName: $('billCustName').value.trim(),
             customerPhone: $('billCustPhone').value.trim(),
             customerAddress: $('billCustAddr').value.trim(),
             customerGstin: $('billCustGstin').value.trim(),
+            customerPan: $('billCustPan')?.value.trim() || '',
+            salesperson: $('billSalesperson')?.value.trim() || '',
             items: calc.lines,
+            exchangeItems: calc.exComputed,
             exchangeCredit: calc.exCredit,
-            exchangeNote: $('billExNote').value.trim(),
+            exchangeNote: calc.exComputed.map((x) => `${x.desc} ${x.netWt.toFixed(2)}g`).join(', '),
+            discountAmount: calc.overallDisc,
+            hallmarkTotal: calc.huidFeeSum,
+            roundOff: calc.roundOff,
+            totalGrossWt: calc.grossSum,
+            totalNetWt: calc.netSum,
             metalGstPct: calc.metalGstPct,
             makingGstPct: calc.makingGstPct,
             separateMakingGst: calc.separate,
             taxableValue: calc.taxableTotal,
             cgstAmount: calc.cgst,
             sgstAmount: calc.sgst,
+            igstAmount: calc.igst,
             grandTotal: calc.grandTotal,
             amountPaid: calc.paid,
             balanceDue: calc.balanceDue,
-            paymentMode: $('billPayMode').value.trim()
+            paymentMode: calc.paymentMode,
+            paymentSplit: calc.paymentSplit,
+            note: $('billNote')?.value.trim() || '',
+            termsText: ctx().state.settings?.billTerms || '',
+            markStockIds,
+            postUdhaar: Boolean($('billPostUdhaar')?.checked),
+            udhaarDueDate: $('billUdhaarDue')?.value || null
           })
         });
         await ctx().loadOverview();
-        ctx().toast('GST Invoice saved to cloud!');
+        const extra = [];
+        if (res.stockMarkedSold?.length) extra.push(`${res.stockMarkedSold.length} stock marked SOLD`);
+        if (res.linkedLedgerId) extra.push(`balance added to Udhaar Ledger`);
+        ctx().toast(`Bill ${res.invoice?.invoice_no || ''} saved (Stamped: ${res.invoice?.billed_by_staff_id || 'Staff'})${extra.length ? ' · ' + extra.join(' · ') : ''}!`);
+        $('billNo').value = nextInvoiceNumber(calc.billType);
       } catch (err) { ctx().toast(err.message, true); }
+      finally { btn.disabled = false; btn.textContent = orig; }
+    });
+
+    ['ownBillFrom', 'ownBillTo', 'ownBillStaffFilter', 'ownBillTypeFilter'].forEach((id) => {
+      $(id)?.addEventListener('change', renderOwnerBillingReport);
+    });
+    $('exportSalesCsvBtn')?.addEventListener('click', exportOwnerSalesCsv);
+    $('ownBillsBody')?.addEventListener('click', (e) => {
+      const rp = e.target.closest('[data-own-reprint]');
+      if (!rp) return;
+      const inv = (ctx().state.invoices || []).find((x) => x.id === rp.dataset.ownReprint);
+      loadBillIntoBuilder(inv);
     });
     ['audStaffFilter', 'audDateFilter', 'audEntityFilter', 'audAlertsOnly'].forEach((id) => {
       $(id)?.addEventListener('change', renderFilteredOwnerAudit);
@@ -760,12 +1405,18 @@
     });
 
     $('savedBillsBody')?.addEventListener('click', async (e) => {
+      const load = e.target.closest('[data-bill-load]');
+      if (load) {
+        const inv = (ctx().state.invoices || []).find((x) => x.id === load.dataset.billLoad);
+        loadBillIntoBuilder(inv);
+        return;
+      }
       const del = e.target.closest('[data-bill-del]');
-      if (del && confirm('Delete saved invoice?')) {
+      if (del && confirm('Delete saved invoice? (Owner action — logged as alert!)')) {
         try {
           await ctx().api(`/api/admin/invoices/${encodeURIComponent(del.dataset.billDel)}`, { method: 'DELETE' });
           await ctx().loadOverview();
-          ctx().toast('Invoice deleted.');
+          ctx().toast('Invoice deleted & logged in alerts.');
         } catch (err) { ctx().toast(err.message, true); }
       }
     });

@@ -226,18 +226,45 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
 }
 .banner-preview--square { max-width: 170px; aspect-ratio: 5 / 4; }
 
-/* Printable GST Invoice */
-.printable-bill { background: #fff; border: 1.5px solid var(--emerald); }
+/* Printable GST Invoice (Pro ERP A4 + 80mm Thermal) */
+.printable-bill { background: #fff; border: 1.5px solid var(--emerald); position: relative; }
 .bill-head { display: flex; justify-content: space-between; gap: 16px; border-bottom: 2px solid var(--gold); padding-bottom: 12px; margin-bottom: 12px; flex-wrap: wrap; }
-.bill-cust { font-size: .84rem; margin-bottom: 12px; padding: 8px 10px; background: var(--ivory); border-radius: 6px; }
-.bill-table { width: 100%; border-collapse: collapse; font-size: .78rem; margin-bottom: 12px; }
-.bill-table th, .bill-table td { border: 1px solid rgba(11,46,38,.2); padding: 6px 7px; text-align: left; }
-.bill-table th { background: var(--emerald); color: var(--gold-light); font-size: .66rem; text-transform: uppercase; }
-.bill-totals { max-width: 340px; margin-left: auto; display: grid; gap: 4px; font-size: .84rem; }
-.bill-totals .bt-row { display: flex; justify-content: space-between; padding: 2px 0; }
-.bill-totals .bt-grand { border-top: 2px solid var(--emerald); margin-top: 4px; padding-top: 6px; font-size: 1.05rem; font-weight: 700; color: var(--emerald); }
-.bill-sign { display: flex; justify-content: space-between; margin-top: 38px; padding-top: 8px; font-size: .78rem; text-align: center; }
+.bill-cust { font-size: .82rem; margin-bottom: 12px; padding: 10px 12px; background: var(--ivory); border-radius: 6px; border: 1px solid var(--line); display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; }
+.bill-table { width: 100%; border-collapse: collapse; font-size: .74rem; margin-bottom: 12px; }
+.bill-table th, .bill-table td { border: 1px solid rgba(11,46,38,.22); padding: 6px 6px; text-align: left; }
+.bill-table th { background: var(--emerald); color: var(--gold-light); font-size: .62rem; text-transform: uppercase; letter-spacing: .04em; }
+.bill-table td.num, .bill-table th.num { text-align: right; white-space: nowrap; }
+.bill-bottom-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; align-items: start; margin-top: 8px; }
+.bill-words-box { font-size: .78rem; padding: 9px 11px; background: var(--ivory); border: 1px solid var(--line); border-radius: 6px; line-height: 1.5; }
+.bill-totals { display: grid; gap: 4px; font-size: .82rem; border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; background: #fcfaf5; }
+.bill-totals .bt-row { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; }
+.bill-totals .bt-grand { border-top: 2px solid var(--emerald); border-bottom: 1px solid var(--line); margin: 4px 0; padding: 6px 0; font-size: 1.05rem; font-weight: 700; color: var(--emerald); }
+.bill-sign { display: flex; justify-content: space-between; margin-top: 32px; padding-top: 8px; font-size: .76rem; text-align: center; gap: 16px; }
 .bill-sign > div { min-width: 180px; border-top: 1px solid var(--ink); padding-top: 4px; }
+.bill-terms { font-size: .7rem; color: var(--muted); margin-top: 12px; padding-top: 8px; border-top: 1px dashed var(--line); line-height: 1.45; }
+.bill-pan-warn { padding: 8px 12px; border-radius: 6px; background: #fef3c7; border: 1px solid #f59e0b; color: #92400e; font-size: .8rem; font-weight: 600; margin-top: 10px; }
+.bill-item-pick-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 10px 12px; background: #fdf9ee; border: 1px solid rgba(198,160,82,.45); border-radius: 8px; margin-bottom: 12px; }
+.bill-item-pick-bar select { flex: 1; min-width: 220px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; font-size: .84rem; }
+.bill-pay-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.bill-mode-strip { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }
+.bill-summary-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+.bill-ex-box { border: 1px solid var(--line); border-radius: 8px; padding: 12px; background: #fcfaf5; margin-top: 14px; }
+.staff-chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; background: var(--emerald); color: var(--gold-light); font-size: .72rem; font-weight: 700; }
+
+/* 80mm Thermal Receipt Preview / Print */
+.printable-bill.bill-thermal { max-width: 310px; margin: 0 auto; padding: 12px !important; font-size: .72rem; border-style: dashed; }
+.printable-bill.bill-thermal .bill-head { flex-direction: column; text-align: center; gap: 4px; }
+.printable-bill.bill-thermal .bill-cust { grid-template-columns: 1fr; padding: 6px; }
+.printable-bill.bill-thermal .bill-bottom-grid { grid-template-columns: 1fr; }
+.printable-bill.bill-thermal .bill-table { font-size: .64rem; }
+.printable-bill.bill-thermal .bill-table th, .printable-bill.bill-thermal .bill-table td { padding: 3px 2px; }
+.printable-bill.bill-thermal .bill-sign { flex-direction: column; margin-top: 18px; }
+.printable-bill.bill-thermal .bill-sign > div { min-width: auto; }
+
+@media (max-width: 900px) {
+  .bill-pay-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bill-bottom-grid, .bill-cust { grid-template-columns: 1fr; }
+}
 
 /* Print layout: show ONLY the invoice or QR tag cleanly */
 @media print {
@@ -247,6 +274,7 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   .main-content, .container { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
   .panel.active { display: block !important; }
   .printable-bill { border: none !important; box-shadow: none !important; padding: 0 !important; }
+  .printable-bill.bill-thermal { width: 78mm !important; max-width: 78mm !important; margin: 0 !important; }
   .qr-modal:not([hidden]) { position: static !important; background: none !important; padding: 0 !important; }
   .qr-card { box-shadow: none !important; border: 1px solid #000 !important; margin: 0 auto !important; }
 }

@@ -120,6 +120,68 @@
           </div>
         </section>
 
+        <div class="panel-card" style="margin-bottom:20px;border-color:var(--gold)">
+          <div class="panel-head">
+            <div>
+              <h2>💰 Billing Summary &amp; Staff Sales Report</h2>
+              <p class="panel-sub">Total billing calculated, GST liability (GSTR-1 summary), payment modes, and which staff cut every bill.</p>
+            </div>
+            <div class="filters">
+              <input type="date" id="ownBillFrom" aria-label="From date" />
+              <input type="date" id="ownBillTo" aria-label="To date" />
+              <select id="ownBillStaffFilter" aria-label="Filter by staff"><option value="">All Staff</option></select>
+              <select id="ownBillTypeFilter" aria-label="Filter by bill type">
+                <option value="all">All Types</option>
+                <option value="tax_invoice">Tax Invoices</option>
+                <option value="estimate">Estimates</option>
+                <option value="advance">Advance Receipts</option>
+              </select>
+              <button type="button" class="btn btn-outline btn-sm" id="exportSalesCsvBtn">⬇ Export CSV (CA)</button>
+            </div>
+          </div>
+
+          <section class="kpi-grid" style="margin-bottom:14px">
+            <div class="kpi-card kpi-card--accent">
+              <span class="kpi-label">Today's Billing (Tax Inv)</span>
+              <strong class="kpi-val" id="ownBillTodayVal">₹0</strong>
+              <span class="kpi-sub" id="ownBillTodayCnt">0 bills today</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Filtered Total Billing</span>
+              <strong class="kpi-val" id="ownBillTotalVal">₹0</strong>
+              <span class="kpi-sub" id="ownBillTotalCnt">0 bills · 0.00 g net</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Collected / Pending</span>
+              <strong class="kpi-val" id="ownBillCollectedVal">₹0</strong>
+              <span class="kpi-sub" id="ownBillPendingVal">Pending: ₹0</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Total GST Liability</span>
+              <strong class="kpi-val" id="ownBillGstVal">₹0</strong>
+              <span class="kpi-sub" id="ownBillAvgVal">Avg bill: ₹0</span>
+            </div>
+          </section>
+
+          <div id="ownBillPayBreakup" class="bill-summary-chips" style="margin-bottom:16px"></div>
+
+          <h3 style="font-family:var(--font-display);font-size:1.35rem;color:var(--emerald);margin:10px 0 8px">Staff-Wise Sales Leaderboard</h3>
+          <div class="table-wrap" style="margin-bottom:18px">
+            <table class="data-table">
+              <thead><tr><th>Staff ID / Name</th><th>Bills Cut</th><th>Net Wt (g)</th><th>Total Billing</th><th>Collected</th><th>Pending Balance</th><th>Avg Bill</th></tr></thead>
+              <tbody id="ownStaffSalesBody"></tbody>
+            </table>
+          </div>
+
+          <h3 style="font-family:var(--font-display);font-size:1.35rem;color:var(--emerald);margin:10px 0 8px">Detailed Bills Register (Who Cut Which Bill)</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Invoice / Type</th><th>Date</th><th>Customer</th><th>Billed By (Staff)</th><th>Items / Wt</th><th>Taxable</th><th>GST</th><th>Exchange</th><th>Grand Total</th><th>Paid / Bal</th><th>Print</th></tr></thead>
+              <tbody id="ownBillsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
         <div class="panel-card" style="margin-bottom:20px">
           <h2>⚠ Alerts — Deleted Bills, Rate &amp; Stock Changes</h2>
           <p class="panel-sub">Generated automatically by tamper-proof Postgres database triggers.</p>
@@ -643,92 +705,189 @@
         </div>
       </section>
 
-      <!-- TAB 6: PRINTABLE GST BILLING -->
+      <!-- TAB 6: PRO JEWELLERY GST BILLING (Staff + Owner/Dev!) -->
       <section class="panel" id="panel-billing">
         <div class="panel-card no-print" style="margin-bottom:20px">
-          <h2>Printable GST Billing &amp; Estimate</h2>
-          <p class="panel-sub">Shows weight, purity, HUID, rate, making charge &amp; GST separately. <strong>Notice:</strong> Keep GST rates editable and confirm HSN/GST treatment with your CA before issuing final tax invoices.</p>
-
-          <form id="gstConfigForm" class="form-grid-3" style="margin-bottom:18px;padding:14px;background:var(--ivory);border:1px solid var(--line);border-radius:8px">
-            <div class="field"><label for="gstGstin">Showroom GSTIN</label><input type="text" id="gstGstin" placeholder="10XXXXX0000X1Z5" /></div>
-            <div class="field"><label for="gstStateCode">State Code</label><input type="text" id="gstStateCode" value="10" placeholder="10 (Bihar)" /></div>
-            <div class="field"><label for="gstPrefix">Invoice Prefix</label><input type="text" id="gstPrefix" value="YPKK" /></div>
-            <div class="field"><label for="gstMetalPct">Metal / Jewellery GST (%)</label><input type="number" id="gstMetalPct" step="0.25" min="0" max="28" value="3" /></div>
-            <div class="field"><label for="gstMakingPct">Making Charge GST (%)</label><input type="number" id="gstMakingPct" step="0.25" min="0" max="28" value="5" /></div>
-            <div class="field check-group" style="align-items:flex-end;padding-bottom:8px">
-              <label><input type="checkbox" id="gstSeparate" /> Tax making separately (CA toggle)</label>
+          <div class="panel-head">
+            <div>
+              <h2>Pro Jewellery Billing &amp; GST Invoice</h2>
+              <p class="panel-sub">Multi-item cart, Stock pick (auto-sold), Making (% / ₹/g / Flat), HUID, Exchange, Split Payments, Auto-Udhaar, WhatsApp &amp; A4/80mm Print.</p>
             </div>
-            <div class="field field--end" style="grid-column:1 / -1"><button type="submit" class="btn btn-outline btn-sm">Save Editable GST Config</button></div>
-          </form>
-
-          <div class="form-grid-3" style="margin-bottom:14px">
-            <div class="field"><label for="billNo">Invoice No.</label><input type="text" id="billNo" /></div>
-            <div class="field"><label for="billDate">Invoice Date</label><input type="date" id="billDate" /></div>
-            <div class="field"><label for="billPayMode">Payment Mode</label><input type="text" id="billPayMode" value="UPI / Cash / Card" /></div>
-            <div class="field"><label for="billCustName">Customer Name *</label><input type="text" id="billCustName" placeholder="Full Name" /></div>
-            <div class="field"><label for="billCustPhone">Customer Phone</label><input type="tel" id="billCustPhone" placeholder="10-digit number" /></div>
-            <div class="field"><label for="billCustGstin">Customer GSTIN (optional)</label><input type="text" id="billCustGstin" /></div>
-            <div class="field field--full"><label for="billCustAddr">Customer Address</label><input type="text" id="billCustAddr" placeholder="Motihari, Bihar" /></div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <span class="staff-chip" id="billActorBadge">Billed By: —</span>
+              <button type="button" class="btn btn-outline btn-sm" id="newBlankBillBtn">+ New Blank Bill</button>
+            </div>
           </div>
 
-          <div class="table-wrap" style="margin-bottom:12px">
-            <table class="data-table" style="min-width:920px">
+          <!-- CA-Editable GST & Terms (Owner/Dev Only) -->
+          <details class="priv-only" style="margin-bottom:16px">
+            <summary style="cursor:pointer;font-size:.82rem;font-weight:700;color:var(--emerald);padding:8px 12px;background:#fdf9ee;border:1px solid var(--gold);border-radius:8px">⚙ CA-Editable GST Settings, HUID Fee &amp; Bill Terms (Owner / Developer Only)</summary>
+            <form id="gstConfigForm" class="form-grid-3" style="margin-top:10px;padding:14px;background:var(--ivory);border:1px solid var(--line);border-radius:8px">
+              <div class="field"><label for="gstGstin">Showroom GSTIN</label><input type="text" id="gstGstin" placeholder="10XXXXX0000X1Z5" /></div>
+              <div class="field"><label for="gstStateCode">State Code</label><input type="text" id="gstStateCode" value="10" placeholder="10 (Bihar)" /></div>
+              <div class="field"><label for="gstPrefix">Invoice Prefix</label><input type="text" id="gstPrefix" value="YPKK" /></div>
+              <div class="field"><label for="gstMetalPct">Metal / Jewellery GST (%)</label><input type="number" id="gstMetalPct" step="0.25" min="0" max="28" value="3" /></div>
+              <div class="field"><label for="gstMakingPct">Making Charge GST (%)</label><input type="number" id="gstMakingPct" step="0.25" min="0" max="28" value="5" /></div>
+              <div class="field"><label for="gstHuidFee">Default Hallmark Fee (₹/pc)</label><input type="number" id="gstHuidFee" step="1" min="0" value="45" /></div>
+              <div class="field check-group" style="grid-column:1 / -1">
+                <label><input type="checkbox" id="gstSeparate" /> Tax making separately (CA toggle)</label>
+              </div>
+              <div class="field field--full"><label for="gstTerms">Terms &amp; Conditions / Buyback Policy Footer</label><input type="text" id="gstTerms" placeholder="Goods once sold can be exchanged per showroom policy. Subject to Motihari jurisdiction." /></div>
+              <div class="field field--end" style="grid-column:1 / -1"><button type="submit" class="btn btn-outline btn-sm">Save GST &amp; Invoice Settings</button></div>
+            </form>
+          </details>
+
+          <!-- Document Type + Supply + Customer Details -->
+          <div class="form-grid-3" style="margin-bottom:14px">
+            <div class="field">
+              <label for="billType">Bill Type</label>
+              <select id="billType">
+                <option value="tax_invoice">Tax Invoice (GST)</option>
+                <option value="estimate">Estimate / Quotation</option>
+                <option value="advance">Advance Receipt</option>
+              </select>
+            </div>
+            <div class="field"><label for="billNo">Invoice / Ref No.</label><input type="text" id="billNo" /></div>
+            <div class="field"><label for="billDate">Invoice Date</label><input type="date" id="billDate" /></div>
+            <div class="field">
+              <label for="billPos">Place of Supply (GST Type)</label>
+              <select id="billPos">
+                <option value="10-Bihar|intra">10 - Bihar (CGST + SGST)</option>
+                <option value="09-Uttar Pradesh|inter">09 - Uttar Pradesh (IGST)</option>
+                <option value="20-Jharkhand|inter">20 - Jharkhand (IGST)</option>
+                <option value="19-West Bengal|inter">19 - West Bengal (IGST)</option>
+                <option value="07-Delhi|inter">07 - Delhi (IGST)</option>
+                <option value="27-Maharashtra|inter">27 - Maharashtra (IGST)</option>
+                <option value="Other State|inter">Other State (IGST)</option>
+              </select>
+            </div>
+            <div class="field"><label for="billCustName">Customer Name *</label><input type="text" id="billCustName" placeholder="Full Name" /></div>
+            <div class="field"><label for="billCustPhone">Customer Mobile (10-digit)</label><input type="tel" id="billCustPhone" placeholder="99392xxxxx" /></div>
+            <div class="field"><label for="billCustPan">Customer PAN (₹2L+ Mandatory)</label><input type="text" id="billCustPan" maxlength="10" placeholder="ABCDE1234F" style="text-transform:uppercase" /></div>
+            <div class="field"><label for="billCustGstin">Customer GSTIN (B2B optional)</label><input type="text" id="billCustGstin" placeholder="Optional" style="text-transform:uppercase" /></div>
+            <div class="field"><label for="billSalesperson">Counter Salesperson</label><input type="text" id="billSalesperson" placeholder="Auto = Logged-in staff" /></div>
+            <div class="field field--full"><label for="billCustAddr">Customer Address</label><input type="text" id="billCustAddr" placeholder="Motihari, East Champaran, Bihar" /></div>
+          </div>
+
+          <!-- Quick Pick from Live Stock Inventory -->
+          <div class="bill-item-pick-bar">
+            <strong style="font-size:.78rem;color:var(--emerald)">📦 Quick Pick Stock:</strong>
+            <select id="billStockPick"><option value="">— Select an in-stock piece (auto-fills Wt, HUID, Purity &amp; Rate) —</option></select>
+            <button type="button" class="btn btn-emerald btn-sm" id="addFromStockBtn">+ Add Picked Item</button>
+            <button type="button" class="btn btn-outline btn-sm" id="addBillRowBtn">+ Blank Item Row</button>
+          </div>
+
+          <!-- Multi-Item Jewellery Cart -->
+          <div class="table-wrap" style="margin-bottom:8px">
+            <table class="data-table" style="min-width:1180px">
               <thead>
                 <tr>
-                  <th>Item Description</th><th>HSN</th><th>Purity</th><th>HUID</th>
-                  <th>Wt (g)</th><th>Rate (₹/g)</th><th>Making (%)</th><th>Stone (₹)</th><th>Line Total</th><th></th>
+                  <th>Item Name / Stock Code</th><th>HSN</th><th>Purity</th><th>HUID</th>
+                  <th>Gross (g)</th><th>Less (g)</th><th>Net (g)</th><th>Rate (₹/g)</th>
+                  <th>Making</th><th>Stone (₹)</th><th>HUID Fee</th><th>Disc (₹)</th><th>Taxable</th><th></th>
                 </tr>
               </thead>
               <tbody id="billItemsBody"></tbody>
             </table>
           </div>
-          <button type="button" class="btn btn-outline btn-sm" id="addBillRowBtn">+ Add Item Row</button>
+          <div id="billItemsSummary" class="bill-summary-chips"></div>
 
-          <div class="form-grid-3" style="margin-top:16px">
-            <div class="field"><label for="billExCredit">Old Gold Exchange Credit (₹)</label><input type="number" id="billExCredit" min="0" value="0" /></div>
-            <div class="field"><label for="billExNote">Exchange Note</label><input type="text" id="billExNote" placeholder="e.g. 10g 22K old bangle" /></div>
-            <div class="field"><label for="billPaid">Amount Paid (₹)</label><input type="number" id="billPaid" min="0" value="0" /></div>
+          <!-- Multi-Item Old Gold / Silver Exchange -->
+          <div class="bill-ex-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+              <strong style="font-size:.86rem;color:var(--emerald)">♻ Old Gold / Silver Exchange (Multiple Items Supported)</strong>
+              <button type="button" class="btn btn-outline btn-sm" id="addExRowBtn">+ Add Old Exchange Item</button>
+            </div>
+            <div id="billExWrap"></div>
           </div>
 
+          <!-- Discount, Round Off & Split Payments -->
+          <div class="form-grid-3" style="margin-top:14px">
+            <div class="field"><label for="billOverallDisc">Extra Bill Discount (₹)</label><input type="number" id="billOverallDisc" min="0" value="0" /></div>
+            <div class="field"><label for="billNote">Bill Note / Remarks</label><input type="text" id="billNote" placeholder="e.g. Ring size 14, gift box included" /></div>
+            <div class="field check-group" style="align-items:flex-end;padding-bottom:8px">
+              <label><input type="checkbox" id="billAutoRound" checked /> Round Off ₹</label>
+            </div>
+          </div>
+
+          <div style="margin-top:12px;padding:12px;background:var(--ivory);border:1px solid var(--line);border-radius:8px">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+              <strong style="font-size:.84rem;color:var(--emerald)">💳 Split Payment Modes (Cash + UPI + Card + Bank + Advance)</strong>
+              <button type="button" class="btn btn-outline btn-sm" id="fillFullCashBtn">Fill Full → Cash</button>
+              <button type="button" class="btn btn-outline btn-sm" id="fillFullUpiBtn">Fill Full → UPI</button>
+            </div>
+            <div class="bill-pay-grid">
+              <div class="field"><label for="payCash">Cash (₹)</label><input type="number" id="payCash" min="0" value="0" /></div>
+              <div class="field"><label for="payUpi">UPI / GPay (₹)</label><input type="number" id="payUpi" min="0" value="0" /></div>
+              <div class="field"><label for="payCard">Card (₹)</label><input type="number" id="payCard" min="0" value="0" /></div>
+              <div class="field"><label for="payBank">Bank / RTGS (₹)</label><input type="number" id="payBank" min="0" value="0" /></div>
+              <div class="field"><label for="payAdvance">Advance Adj. (₹)</label><input type="number" id="payAdvance" min="0" value="0" /></div>
+            </div>
+            <div id="billPayStatusLine" style="font-size:.82rem;margin-top:8px;font-weight:600"></div>
+          </div>
+
+          <!-- Smart ERP Toggles -->
+          <div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;align-items:center;font-size:.84rem">
+            <label style="display:inline-flex;align-items:center;gap:6px"><input type="checkbox" id="billMarkSold" checked /> Auto-mark picked stock items as <strong>SOLD</strong></label>
+            <label style="display:inline-flex;align-items:center;gap:6px"><input type="checkbox" id="billPostUdhaar" /> Auto-add pending balance to <strong>Udhaar Ledger</strong></label>
+            <input type="date" id="billUdhaarDue" aria-label="Udhaar due date" style="padding:5px 8px;border:1px solid var(--line);border-radius:6px;font-size:.8rem" />
+          </div>
+
+          <div id="billPanWarning" class="bill-pan-warn" hidden>⚠ IT Rule 114B: Bill is ₹2,00,000 or more — please enter Customer PAN Number before saving Tax Invoice!</div>
+
           <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
-            <button type="button" class="btn btn-gold" id="saveBillBtn">Save Invoice to Cloud</button>
-            <button type="button" class="btn btn-emerald" id="printBillBtn">🖨 Print GST Bill</button>
+            <button type="button" class="btn btn-gold" id="saveBillBtn">💾 Save Bill to Cloud</button>
+            <button type="button" class="btn btn-emerald" id="printBillBtn">🖨 Print A4 Invoice</button>
+            <button type="button" class="btn btn-outline" id="printThermalBtn">🧾 80mm Thermal Slip</button>
+            <button type="button" class="btn btn-wa" id="waBillShareBtn" style="padding:10px 18px;font-size:.74rem">WhatsApp Bill Summary</button>
           </div>
         </div>
 
-        <!-- Clean Printable Invoice Sheet -->
+        <!-- Clean Printable Invoice Sheet (A4 or 80mm Thermal) -->
         <div class="panel-card printable-bill" id="printableBill">
           <div class="bill-head">
             <div>
-              <h2 style="margin:0">Yamuna Prasad Krishna Kumar Jewellers</h2>
-              <p style="font-size:.82rem;color:var(--muted)">Main Rd, opp. Punjab National Bank, Rajendra Nagar, Motihari, Bihar 845401 · Ph: +91 99392 12560</p>
-              <p style="font-size:.8rem" id="pbShopGst">GSTIN: — · State Code: 10 (Bihar)</p>
+              <h2 style="margin:0;line-height:1.1">Yamuna Prasad Krishna Kumar Jewellers</h2>
+              <p style="font-size:.78rem;color:var(--muted);margin-top:2px">Main Rd, opp. Punjab National Bank, Rajendra Nagar, Motihari, Bihar 845401 · Ph: +91 99392 12560</p>
+              <p style="font-size:.78rem;margin-top:2px" id="pbShopGst">GSTIN: — · State Code: 10 (Bihar)</p>
             </div>
             <div style="text-align:right">
-              <strong style="font-size:1.1rem;color:var(--emerald)">TAX INVOICE</strong>
-              <div style="font-size:.84rem" id="pbMeta"></div>
+              <strong style="font-size:1.12rem;color:var(--emerald)" id="pbDocTitle">TAX INVOICE</strong>
+              <div style="font-size:.78rem;line-height:1.45" id="pbMeta"></div>
             </div>
           </div>
           <div id="pbCustomer" class="bill-cust"></div>
           <table class="bill-table">
             <thead>
-              <tr><th>Description</th><th>HSN</th><th>Purity</th><th>HUID</th><th>Wt (g)</th><th>Rate</th><th>Metal Val</th><th>Making</th><th>Stone</th><th>Taxable</th></tr>
+              <tr><th>Description</th><th>HSN</th><th>Purity</th><th>HUID</th><th class="num">Gross</th><th class="num">Less</th><th class="num">Net (g)</th><th class="num">Rate</th><th class="num">Metal</th><th class="num">Making</th><th class="num">Stone/Fee</th><th class="num">Disc</th><th class="num">Taxable</th></tr>
             </thead>
             <tbody id="pbRows"></tbody>
           </table>
-          <div id="pbTotals" class="bill-totals"></div>
+          <div id="pbExchangeBox"></div>
+          <div class="bill-bottom-grid">
+            <div class="bill-words-box" id="pbWordsAndPay"></div>
+            <div id="pbTotals" class="bill-totals"></div>
+          </div>
           <div class="bill-sign">
             <div><small>Customer Signature</small></div>
             <div><small>For Yamuna Prasad Krishna Kumar Jewellers<br />Authorised Signatory</small></div>
           </div>
-          <p style="font-size:.7rem;color:var(--muted);margin-top:12px;text-align:center">Subject to Motihari jurisdiction. GST rates shown are configurable for Chartered Accountant (CA) verification.</p>
+          <div class="bill-terms" id="pbTerms">Subject to Motihari jurisdiction. GST rates shown are configurable for Chartered Accountant (CA) verification.</div>
         </div>
 
         <div class="panel-card no-print" style="margin-top:20px">
-          <h2>Saved Invoices</h2>
+          <div class="panel-head">
+            <div>
+              <h2>Saved Bills Register</h2>
+              <p class="panel-sub" id="savedBillsSummary">All bills saved with Staff ID stamp. Click View/Print to reload any past bill.</p>
+            </div>
+            <div class="filters">
+              <input type="search" id="billSearch" placeholder="Search invoice no, customer, staff..." />
+            </div>
+          </div>
           <div class="table-wrap">
             <table class="data-table">
-              <thead><tr><th>Invoice No.</th><th>Date</th><th>Customer</th><th>Taxable</th><th>GST (C+S)</th><th>Grand Total</th><th>Balance</th><th>Actions</th></tr></thead>
+              <thead><tr><th>Invoice / Type</th><th>Date</th><th>Customer</th><th>Billed By (Staff)</th><th>Items / Wt</th><th>Taxable + GST</th><th>Grand Total</th><th>Paid / Balance</th><th>Actions</th></tr></thead>
               <tbody id="savedBillsBody"></tbody>
             </table>
           </div>
