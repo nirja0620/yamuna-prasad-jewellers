@@ -31,6 +31,38 @@
   let selectedOwnerStaff = '';
   let isViewingSavedBill = false;
   let billNoManualEdit = false;
+  let isSavingBill = false;
+  let savedBillLocked = false;
+  let lastSavedBillFingerprint = '';
+  let lastSavedBillAt = 0;
+  let lastAddBtnAt = 0;
+  let ledgerPayBusy = false;
+
+  function canRunAddAction() {
+    const now = Date.now();
+    if (now - lastAddBtnAt < 380) return false;
+    lastAddBtnAt = now;
+    return true;
+  }
+
+  function unlockSaveBillBtn() {
+    if (!savedBillLocked || isViewingSavedBill) return;
+    savedBillLocked = false;
+    const btn = $('saveBillBtn');
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = '💾 Save Bill to Cloud';
+    }
+    if (!billNoManualEdit && $('billNo')) {
+      $('billNo').value = nextInvoiceNumber($('billType')?.value || 'tax_invoice');
+      updateBillComputedUI();
+    }
+  }
+
+  function billFingerprint(calc) {
+    const itemsKey = calc.lines.map((l) => `${l.stockId || l.desc}:${l.netWt.toFixed(2)}:${Math.round(l.taxable)}`).join('|');
+    return `${digits($('billCustPhone')?.value || '')}::${($('billCustName')?.value || '').trim().toLowerCase()}::${Math.round(calc.grandTotal)}::${itemsKey}`;
+  }
 
   function formatIstDateTime(ts) {
     if (!ts) return '—';
@@ -1307,6 +1339,12 @@
     if (!inv) return;
     isViewingSavedBill = true;
     billNoManualEdit = true;
+    savedBillLocked = true;
+    const sBtn = $('saveBillBtn');
+    if (sBtn) {
+      sBtn.disabled = true;
+      sBtn.textContent = `✓ Viewing Saved (${inv.invoice_no || 'Bill'})`;
+    }
     $('billType').value = inv.bill_type || 'tax_invoice';
     $('billNo').value = inv.invoice_no || '';
     $('billDate').value = inv.invoice_date || todayStr();
@@ -1360,6 +1398,12 @@
   function resetBlankBill() {
     isViewingSavedBill = false;
     billNoManualEdit = false;
+    savedBillLocked = false;
+    const sBtn = $('saveBillBtn');
+    if (sBtn) {
+      sBtn.disabled = false;
+      sBtn.textContent = '💾 Save Bill to Cloud';
+    }
     const t = $('billType')?.value || 'tax_invoice';
     $('billNo').value = nextInvoiceNumber(t);
     $('billDate').value = todayStr();
@@ -1504,8 +1548,11 @@
     $('ledgerBody')?.addEventListener('click', async (e) => {
       const pay = e.target.closest('[data-ld-pay]');
       if (pay) {
+        if (ledgerPayBusy) return;
         const amt = Number(prompt('Enter payment received (₹):') || 0);
         if (amt <= 0) return;
+        ledgerPayBusy = true;
+        pay.disabled = true;
         try {
           await ctx().api(`/api/admin/ledger/${encodeURIComponent(pay.dataset.ldPay)}`, {
             method: 'PATCH',
@@ -1514,6 +1561,7 @@
           await ctx().loadOverview();
           ctx().toast(`Recorded payment of ${inr(amt)}!`);
         } catch (err) { ctx().toast(err.message, true); }
+        finally { ledgerPayBusy = false; pay.disabled = false; }
         return;
       }
       const del = e.target.closest('[data-ld-del]');
@@ -1596,13 +1644,23 @@
       } catch (err) { ctx().toast(err.message, true); }
     });
 
-    $('addBillRowBtn')?.addEventListener('click', () => addBillRow());
+    $('addBillRowBtn')?.addEventListener('click', () => {
+      if (!canRunAddAction()) return;
+      unlockSaveBillBtn();
+      addBillRow();
+    });
     $('newBlankBillBtn')?.addEventListener('click', resetBlankBill);
     $('addFromStockBtn')?.addEventListener('click', () => {
+      if (!canRunAddAction()) return;
       const id = $('billStockPick')?.value;
       if (!id) { ctx().toast('Select a stock item first.', true); return; }
       const it = (ctx().state.inventory || []).find((x) => x.id === id);
       if (!it) return;
+      if (billRows.some((r) => r.stockId && r.stockId === it.id)) {
+        ctx().toast(`⚠ ${it.item_code} is already added in this bill!`, true);
+        return;
+      }
+      unlockSaveBillBtn();
       const pk = it.purity_key === 'silver' ? 'silver925' : (['24k', '22k', '18k'].includes(it.purity_key) ? it.purity_key : '22k');
       addBillRow({
         stockId: it.id,
@@ -1618,7 +1676,11 @@
       $('billStockPick').value = '';
       ctx().toast(`Added ${it.item_code} from live stock!`);
     });
-    $('addExRowBtn')?.addEventListener('click', addExRow);
+    $('addExRowBtn')?.addEventListener('click', () => {
+      if (!canRunAddAction()) return;
+      unlockSaveBillBtn();
+      addExRow();
+    });
 
     $('quickPresetAdd')?.addEventListener('change', (e) => {
       const val = e.target.value;
@@ -1797,11 +1859,22 @@
     });
 
     $('saveBillBtn')?.addEventListener('click', async () => {
+      if (isSavingBill) return;
+      if (savedBillLocked) {
+        ctx().toast('This bill is already saved! Click "+ New Blank Bill" to create a new bill.', true);
+        return;
+      }
       const calc = computeBill();
       if (!$('billCustName').value.trim()) { ctx().toast('Enter Customer Name.', true); return; }
+      const fp = billFingerprint(calc);
+      if (fp === lastSavedBillFingerprint && Date.now() - lastSavedBillAt < 25000) {
+        ctx().toast('⚠ Exact same bill was just saved! Click "+ New Blank Bill" first.', true);
+        return;
+      }
+      isSavingBill = true;
       const markStockIds = $('billMarkSold')?.checked ? calc.lines.map((l) => l.stockId).filter(Boolean) : [];
       const btn = $('saveBillBtn');
-      const orig = btn.textContent;
+      const orig = '💾 Save Bill to Cloud';
       btn.disabled = true;
       btn.textContent = 'Saving...';
       try {
@@ -1847,16 +1920,24 @@
             udhaarDueDate: $('billUdhaarDue')?.value || null
           })
         });
+        lastSavedBillFingerprint = fp;
+        lastSavedBillAt = Date.now();
+        savedBillLocked = true;
+        isViewingSavedBill = true;
         await ctx().loadOverview();
-        isViewingSavedBill = false;
-        billNoManualEdit = false;
         const extra = [];
         if (res.stockMarkedSold?.length) extra.push(`${res.stockMarkedSold.length} stock marked SOLD`);
         if (res.linkedLedgerId) extra.push(`balance added to Udhaar Ledger`);
-        ctx().toast(`Bill ${res.invoice?.invoice_no || ''} saved (Stamped: ${res.invoice?.billed_by_staff_id || 'Staff'})${extra.length ? ' · ' + extra.join(' · ') : ''}!`);
-        $('billNo').value = nextInvoiceNumber(calc.billType);
-      } catch (err) { ctx().toast(err.message, true); }
-      finally { btn.disabled = false; btn.textContent = orig; }
+        btn.disabled = true;
+        btn.textContent = `✓ Saved (${res.invoice?.invoice_no || 'Done'})`;
+        ctx().toast(`Bill ${res.invoice?.invoice_no || ''} saved! Print/WhatsApp karo ya "+ New Blank Bill" dabao.${extra.length ? ' · ' + extra.join(' · ') : ''}`);
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = orig;
+        ctx().toast(err.message, true);
+      } finally {
+        isSavingBill = false;
+      }
     });
 
     ['ownBillFrom', 'ownBillTo', 'ownBillStaffFilter', 'ownBillTypeFilter'].forEach((id) => {
@@ -1971,6 +2052,11 @@
         ctx().toast(`⚠ "${item.item_code}" status is "${item.status.toUpperCase()}" (not in stock)!`, true);
         return;
       }
+      if (billRows.some((r) => r.stockId && r.stockId === item.id)) {
+        ctx().toast(`⚠ ${item.item_code} is already added in this bill!`, true);
+        return;
+      }
+      unlockSaveBillBtn();
       const pk = item.purity_key === 'silver' ? 'silver925' : (['24k', '22k', '18k'].includes(item.purity_key) ? item.purity_key : '22k');
       addBillRow({
         stockId: item.id,
