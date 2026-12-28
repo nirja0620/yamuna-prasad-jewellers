@@ -150,7 +150,7 @@
     if (rzpBox) {
       rzpBox.innerHTML = state.razorpayEnabled
         ? `<strong style="color:#065f46">● Razorpay Auto-Verify ACTIVE</strong> — VIP bookings auto-confirm via signed webhook/HMAC verification!`
-        : `<strong style="color:#92400e">○ Razorpay Keys Not Added Yet</strong> — Currently using manual UPI QR + UTR verification. To turn on 100% auto-verify, add <code>RAZORPAY_KEY_ID</code> &amp; <code>RAZORPAY_KEY_SECRET</code> (and optional <code>RAZORPAY_WEBHOOK_SECRET</code>) in Netlify → Site settings → Environment variables, then redeploy.`;
+        : `<strong style="color:#92400e">○ Razorpay Keys Not Added Yet</strong> — Currently using manual UPI QR + UTR verification. To turn on 100% auto-verify, add <code>RAZORPAY_KEY_ID</code> &amp; <code>RAZORPAY_KEY_SECRET</code> (and optional <code>RAZORPAY_WEBHOOK_SECRET</code>) in Supabase Edge Function secrets (<code>ypkk-api</code>), then redeploy.`;
     }
 
     renderBookings();

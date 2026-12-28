@@ -1735,9 +1735,14 @@ a {
    ============================================================================ */
 .visit-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 28px;
   align-items: start;
+  max-width: 100%;
+}
+.visit-grid > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .map-card {
@@ -1746,6 +1751,8 @@ a {
   border-radius: 12px;
   overflow: hidden;
   box-shadow: var(--shadow-sm);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .map-wrap {
@@ -1753,12 +1760,16 @@ a {
   z-index: 1;
   isolation: isolate;
   height: 290px;
+  width: 100%;
+  max-width: 100%;
   background: var(--cream);
   overflow: hidden;
 }
 
 .map-wrap iframe {
-  width: 100%;
+  display: block;
+  width: 100% !important;
+  max-width: 100% !important;
   height: 100%;
   border: 0;
 }

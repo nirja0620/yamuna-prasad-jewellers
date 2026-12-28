@@ -1742,7 +1742,7 @@
       $('billNo').value = nextInvoiceNumber($('billType').value);
       updateBillComputedUI();
     });
-    ['billNo', 'billDate', 'billPos', 'billCustName', 'billCustPhone', 'billCustPan', 'billCustGstin', 'billSalesperson', 'billCustAddr',
+    ['billDate', 'billPos', 'billCustName', 'billCustPhone', 'billCustPan', 'billCustGstin', 'billSalesperson', 'billCustAddr',
       'billOverallDisc', 'billNote', 'billAutoRound', 'payCash', 'payUpi', 'payCard', 'payBank', 'payAdvance',
       'gstMetalPct', 'gstMakingPct', 'gstSeparate'].forEach((id) => {
       $(id)?.addEventListener('input', updateBillComputedUI);
@@ -1764,13 +1764,13 @@
       const c = computeBill();
       ['payUpi', 'payCard', 'payBank', 'payAdvance'].forEach((id) => { $(id).value = 0; });
       $('payCash').value = Math.round(c.grandTotal);
-      renderBill();
+      updateBillComputedUI();
     });
     $('fillFullUpiBtn')?.addEventListener('click', () => {
       const c = computeBill();
       ['payCash', 'payCard', 'payBank', 'payAdvance'].forEach((id) => { $(id).value = 0; });
       $('payUpi').value = Math.round(c.grandTotal);
-      renderBill();
+      updateBillComputedUI();
     });
 
     $('printBillBtn')?.addEventListener('click', () => {
@@ -1848,6 +1848,8 @@
           })
         });
         await ctx().loadOverview();
+        isViewingSavedBill = false;
+        billNoManualEdit = false;
         const extra = [];
         if (res.stockMarkedSold?.length) extra.push(`${res.stockMarkedSold.length} stock marked SOLD`);
         if (res.linkedLedgerId) extra.push(`balance added to Udhaar Ledger`);
