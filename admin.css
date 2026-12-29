@@ -1,20 +1,24 @@
 :root {
-  --emerald: #0b2e26;
-  --emerald-2: #124237;
-  --emerald-deep: #071f1a;
-  --gold: #c6a052;
-  --gold-light: #e4c983;
-  --gold-grad: linear-gradient(135deg, #e9d193 0%, #c6a052 50%, #9b7228 100%);
-  --ivory: #faf6f0;
-  --paper: #ffffff;
-  --line: rgba(11, 46, 38, 0.12);
-  --line-em: rgba(228, 201, 131, 0.28);
-  --ink: #1a1815;
-  --muted: #5e554a;
-  --wa: #1fa855;
-  --danger: #b42318;
+  /* Stitch Design System — Deep Royal Emerald Heritage */
+  --emerald: #0B4635;
+  --emerald-2: #18503E;
+  --emerald-deep: #002E21;
+  --gold: #B38A37;
+  --gold-light: #FFEFD7;
+  --gold-deep: #7B5802;
+  --gold-grad: linear-gradient(135deg, #F5E0B5 0%, #B38A37 55%, #7B5802 100%);
+  --ivory: #FBF9F5;
+  --cream: #F5F2EB;
+  --paper: #FFFFFF;
+  --line: #D5D0C5;
+  --line-em: rgba(255, 239, 215, 0.28);
+  --ink: #1B1C1A;
+  --muted: #404944;
+  --wa: #1B7F4C;
+  --danger: #BA1A1A;
   --font-display: 'Cormorant Garamond', Georgia, serif;
-  --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-sans: 'Lato', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-mono: 'Source Code Pro', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -533,4 +537,110 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   .kb-kpi-grid { grid-template-columns: 1fr; }
   .kb-row { grid-template-columns: 1fr; gap: 8px; }
   .kb-amt { text-align: left; }
+}
+
+/* Stitch Editorial SaaS / ERP Polish Layer (Screen Only — Print Untouched!) */
+@media screen {
+  body {
+    background: linear-gradient(180deg, #FBF9F5 0%, #F5F2EB 100%);
+    -webkit-font-smoothing: antialiased;
+  }
+  .login-wrap {
+    background:
+      radial-gradient(circle at 18% 18%, rgba(179, 138, 55, 0.18), transparent 42%),
+      radial-gradient(circle at 85% 82%, rgba(11, 70, 53, 0.45), transparent 48%),
+      #002E21;
+  }
+  .login-card {
+    border: 1px solid rgba(179, 138, 55, 0.65);
+    border-radius: 18px;
+    padding: 42px 34px;
+    box-shadow: 0 32px 80px rgba(0, 0, 0, 0.48);
+  }
+  .topbar {
+    background: rgba(0, 46, 33, 0.96);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 4px 20px rgba(0, 46, 33, 0.18);
+  }
+  .kpi-card {
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    box-shadow: 0 2px 12px rgba(0, 46, 33, 0.04);
+    transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+  }
+  .kpi-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(179, 138, 55, 0.55);
+    box-shadow: 0 10px 26px rgba(0, 46, 33, 0.08);
+  }
+  .kpi-card--accent {
+    background: linear-gradient(140deg, #002E21 0%, #0B4635 100%);
+    border-color: rgba(179, 138, 55, 0.55);
+  }
+  .panel-card, .bill-section-card {
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    box-shadow: 0 4px 18px rgba(0, 46, 33, 0.045);
+  }
+  .tabs {
+    padding: 6px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    box-shadow: 0 2px 10px rgba(0, 46, 33, 0.04);
+    width: fit-content;
+    max-width: 100%;
+  }
+  .tab {
+    border: none;
+    background: transparent;
+    padding: 9px 16px;
+    font-size: 0.75rem;
+    transition: background 0.18s ease, color 0.18s ease;
+  }
+  .tab:hover:not(.active) {
+    background: var(--cream);
+    color: var(--emerald-deep);
+  }
+  .tab.active {
+    background: var(--emerald-deep);
+    color: var(--gold-light);
+    box-shadow: 0 3px 10px rgba(0, 46, 33, 0.2);
+  }
+  .data-table th {
+    background: var(--cream);
+    color: var(--emerald-deep);
+    font-size: 0.7rem;
+    letter-spacing: 0.09em;
+  }
+  .data-table tbody tr:hover {
+    background: rgba(251, 249, 245, 0.85);
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    box-shadow: 0 0 0 3px rgba(179, 138, 55, 0.18);
+  }
+  /* Crisp tabular-nums Source Code Pro for all financial numbers, HUID & weights */
+  .kpi-val, .kb-kpi strong, .kb-amt strong, .bic-total, .bic-net-pill,
+  .bic-rate-pill, .zreport-tile strong, .cb-in, .cb-out, .bsk-pill strong,
+  .bill-totals .bt-row strong, .bill-totals .bt-grand span:last-child,
+  .bill-table td.num, code {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .kpi-val { font-size: 1.7rem; font-weight: 600; letter-spacing: -0.02em; }
+  .kb-kpi strong { font-size: 1.45rem; font-weight: 600; letter-spacing: -0.02em; }
+  .btn-gold {
+    color: #1B1C1A;
+    border: 1px solid rgba(93, 66, 0, 0.18);
+    box-shadow: 0 4px 12px rgba(179, 138, 55, 0.22);
+  }
+  .btn-emerald { background: var(--emerald-deep); }
+  .btn-emerald:hover { background: var(--emerald); }
+  @media (max-width: 720px) {
+    .tabs {
+      border-radius: 14px;
+      width: 100%;
+    }
+    .tab { flex: 1 1 auto; text-align: center; padding: 8px 10px; font-size: 0.7rem; }
+  }
 }
