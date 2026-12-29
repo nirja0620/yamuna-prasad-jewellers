@@ -1837,64 +1837,57 @@
       updateBillComputedUI();
     });
 
-    $('printBillBtn')?.addEventListener('click', () => {
-      document.body.classList.remove('printing-zreport');
-      $('printableBill')?.classList.remove('bill-thermal');
-      if ($('billPreviewDetails')) $('billPreviewDetails').open = true;
-      setTimeout(() => window.print(), 60);
-    });
-    $('printThermalBtn')?.addEventListener('click', () => {
-      document.body.classList.remove('printing-zreport');
-      $('printableBill')?.classList.add('bill-thermal');
-      if ($('billPreviewDetails')) $('billPreviewDetails').open = true;
-      setTimeout(() => {
-        window.print();
-        setTimeout(() => $('printableBill')?.classList.remove('bill-thermal'), 1200);
-      }, 60);
-    });
-    $('waBillShareBtn')?.addEventListener('click', () => {
-      const c = computeBill();
-      const ph = $('billCustPhone')?.value || '';
-      const nm = $('billCustName')?.value || 'Valued Customer';
-      const msg = `Namaste ${nm} ji! Yamuna Prasad Krishna Kumar Jewellers (Motihari)\n` +
-        `Bill No: ${$('billNo').value} (${$('billDate').value})\n` +
-        `Items: ${c.lines.length} | Net Wt: ${c.netSum.toFixed(2)} g\n` +
-        `Taxable: ${inr(c.taxableTotal)} | GST: ${inr(c.gstTotal)}\n` +
-        (c.exCredit > 0 ? `Old Exchange: −${inr(c.exCredit)}\n` : '') +
-        `Grand Total: ${inr(c.grandTotal)}\nPaid: ${inr(c.paid)} | Balance: ${inr(c.balanceDue)}\nDhanyawad!`;
-      if (!digits(ph)) { ctx().toast('Enter customer 10-digit mobile number to send on WhatsApp.', true); return; }
-      window.open(waLink(ph, msg), '_blank', 'noopener');
-    });
-
-    $('saveBillBtn')?.addEventListener('click', async () => {
-      if (isSavingBill) return;
-      if (savedBillLocked) {
-        ctx().toast('This bill is already saved! Click "+ New Blank Bill" to create a new bill.', true);
-        return;
+    // Single shared auto-save engine: GUARANTEES every bill saves to cloud EXACTLY ONCE
+    // across Save Bill, Print A4, 80mm Slip, and WhatsApp buttons!
+    async function ensureBillSavedOnce(trigger = 'manual') {
+      if (savedBillLocked) return { ok: true, alreadySaved: true };
+      if (isSavingBill) {
+        ctx().toast('Saving bill to cloud... please wait a second.', true);
+        return { ok: false };
       }
       const calc = computeBill();
-      if (!$('billCustName').value.trim()) { ctx().toast('Enter Customer Name.', true); return; }
-      const fp = billFingerprint(calc);
-      if (fp === lastSavedBillFingerprint && Date.now() - lastSavedBillAt < 25000) {
-        ctx().toast('⚠ Exact same bill was just saved! Click "+ New Blank Bill" first.', true);
-        return;
+      const custName = $('billCustName').value.trim();
+      const hasValue = calc.grandTotal > 0 || calc.netSum > 0 || calc.exCredit > 0;
+      if (!custName) {
+        ctx().toast('Pehle Customer Name daalein — bill auto-save karke print/share hoga!', true);
+        $('billCustName')?.focus();
+        return { ok: false };
       }
+      if (!hasValue) {
+        ctx().toast('Pehle kam se kam 1 item ka Weight / amount daalein!', true);
+        return { ok: false };
+      }
+      const curInvNo = $('billNo').value.trim();
+      if (curInvNo && (ctx().state.invoices || []).some((x) => x.invoice_no === curInvNo)) {
+        savedBillLocked = true;
+        isViewingSavedBill = true;
+        const btn = $('saveBillBtn');
+        if (btn) { btn.disabled = true; btn.textContent = `✓ Saved (${curInvNo})`; }
+        return { ok: true, alreadySaved: true };
+      }
+      const fp = billFingerprint(calc);
+      if (fp === lastSavedBillFingerprint && Date.now() - lastSavedBillAt < 300000) {
+        savedBillLocked = true;
+        isViewingSavedBill = true;
+        ctx().toast('Ye bill pehle hi cloud mein save ho chuka hai (duplicate blocked)!', true);
+        return { ok: true, alreadySaved: true };
+      }
+
       isSavingBill = true;
       const markStockIds = $('billMarkSold')?.checked ? calc.lines.map((l) => l.stockId).filter(Boolean) : [];
       const btn = $('saveBillBtn');
       const orig = '💾 Save Bill to Cloud';
-      btn.disabled = true;
-      btn.textContent = 'Saving...';
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving to Cloud...'; }
       try {
         const res = await ctx().api('/api/admin/invoices', {
           method: 'POST',
           body: JSON.stringify({
             billType: calc.billType,
-            invoiceNo: $('billNo').value.trim(),
+            invoiceNo: curInvNo,
             invoiceDate: $('billDate').value || todayStr(),
             placeOfSupply: calc.placeOfSupply,
             isInterstate: calc.isInterstate,
-            customerName: $('billCustName').value.trim(),
+            customerName: custName,
             customerPhone: $('billCustPhone').value.trim(),
             customerAddress: $('billCustAddr').value.trim(),
             customerGstin: $('billCustGstin').value.trim(),
@@ -1928,24 +1921,71 @@
             udhaarDueDate: $('billUdhaarDue')?.value || null
           })
         });
+        const savedNo = res.invoice?.invoice_no || curInvNo;
+        if (savedNo && $('billNo')) $('billNo').value = savedNo;
         lastSavedBillFingerprint = fp;
         lastSavedBillAt = Date.now();
         savedBillLocked = true;
         isViewingSavedBill = true;
         await ctx().loadOverview();
+        updateBillComputedUI();
         const extra = [];
-        if (res.stockMarkedSold?.length) extra.push(`${res.stockMarkedSold.length} stock marked SOLD`);
-        if (res.linkedLedgerId) extra.push(`balance added to Udhaar Ledger`);
-        btn.disabled = true;
-        btn.textContent = `✓ Saved (${res.invoice?.invoice_no || 'Done'})`;
-        ctx().toast(`Bill ${res.invoice?.invoice_no || ''} saved! Print/WhatsApp karo ya "+ New Blank Bill" dabao.${extra.length ? ' · ' + extra.join(' · ') : ''}`);
+        if (res.stockMarkedSold?.length) extra.push(`${res.stockMarkedSold.length} stock SOLD`);
+        if (res.linkedLedgerId) extra.push('Udhaar added');
+        if (btn) { btn.disabled = true; btn.textContent = `✓ Auto-Saved (${savedNo})`; }
+        const prefix = trigger === 'manual' ? 'saved' : 'auto-saved';
+        ctx().toast(`✓ Bill ${savedNo} ${prefix} to cloud (sirf 1 baar)!${extra.length ? ' · ' + extra.join(' · ') : ''}`);
+        return { ok: true, alreadySaved: false, invoiceNo: savedNo };
       } catch (err) {
-        btn.disabled = false;
-        btn.textContent = orig;
+        if (btn) { btn.disabled = false; btn.textContent = orig; }
         ctx().toast(err.message, true);
+        return { ok: false };
       } finally {
         isSavingBill = false;
       }
+    }
+
+    $('printBillBtn')?.addEventListener('click', async () => {
+      const sv = await ensureBillSavedOnce('print');
+      if (!sv.ok) return;
+      document.body.classList.remove('printing-zreport');
+      $('printableBill')?.classList.remove('bill-thermal');
+      if ($('billPreviewDetails')) $('billPreviewDetails').open = true;
+      setTimeout(() => window.print(), 80);
+    });
+    $('printThermalBtn')?.addEventListener('click', async () => {
+      const sv = await ensureBillSavedOnce('thermal');
+      if (!sv.ok) return;
+      document.body.classList.remove('printing-zreport');
+      $('printableBill')?.classList.add('bill-thermal');
+      if ($('billPreviewDetails')) $('billPreviewDetails').open = true;
+      setTimeout(() => {
+        window.print();
+        setTimeout(() => $('printableBill')?.classList.remove('bill-thermal'), 1200);
+      }, 80);
+    });
+    $('waBillShareBtn')?.addEventListener('click', async () => {
+      const ph = $('billCustPhone')?.value || '';
+      if (!digits(ph)) { ctx().toast('Enter customer 10-digit mobile number to send on WhatsApp.', true); return; }
+      const sv = await ensureBillSavedOnce('whatsapp');
+      if (!sv.ok) return;
+      const c = computeBill();
+      const nm = $('billCustName')?.value || 'Valued Customer';
+      const msg = `Namaste ${nm} ji! Yamuna Prasad Krishna Kumar Jewellers (Motihari)\n` +
+        `Bill No: ${$('billNo').value} (${$('billDate').value})\n` +
+        `Items: ${c.lines.length} | Net Wt: ${c.netSum.toFixed(2)} g\n` +
+        `Taxable: ${inr(c.taxableTotal)} | GST: ${inr(c.gstTotal)}\n` +
+        (c.exCredit > 0 ? `Old Exchange: −${inr(c.exCredit)}\n` : '') +
+        `Grand Total: ${inr(c.grandTotal)}\nPaid: ${inr(c.paid)} | Balance: ${inr(c.balanceDue)}\nDhanyawad!`;
+      window.open(waLink(ph, msg), '_blank', 'noopener');
+    });
+
+    $('saveBillBtn')?.addEventListener('click', async () => {
+      if (savedBillLocked) {
+        ctx().toast('Ye bill pehle hi cloud mein saved hai! Naye bill ke liye "+ New Blank Bill" dabayein.', true);
+        return;
+      }
+      await ensureBillSavedOnce('manual');
     });
 
     ['ownBillFrom', 'ownBillTo', 'ownBillStaffFilter', 'ownBillTypeFilter'].forEach((id) => {
