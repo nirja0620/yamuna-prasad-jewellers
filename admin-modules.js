@@ -27,8 +27,10 @@
 
   let billRows = [];
   let exRows = [];
-  let billPeriod = 'all'; // 'all' | 'today' | 'month'
+  let billPeriod = 'today'; // DEFAULT: Today's Bills only! ('today' | 'archive' | 'month' | 'all')
   let selectedOwnerStaff = '';
+  let kbFilter = 'all';
+  let selectedKhataId = '';
   let isViewingSavedBill = false;
   let billNoManualEdit = false;
   let isSavingBill = false;
@@ -360,37 +362,171 @@
   }
 
   /* -------------------------------------------------------------------------
-     2. Udhaar / Credit Ledger & Custom Orders
+     2. Khatabook (Customer-Wise Khata, Daily Cashbook & Custom Orders)
      ------------------------------------------------------------------------- */
+  function renderKhataStatement(entry) {
+    const panel = $('khataDetailPanel');
+    if (!panel) return;
+    if (!entry) { panel.hidden = true; panel.innerHTML = ''; return; }
+    const bal = Math.max(0, Number(entry.total_amount || 0) - Number(entry.paid_amount || 0));
+    const rawHist = Array.isArray(entry.payments) ? entry.payments : [];
+    const timeline = rawHist.length > 0
+      ? rawHist
+      : [
+          { type: 'gave', amount: Number(entry.total_amount || 0), date: String(entry.created_at || '').slice(0, 10), note: entry.bill_ref || entry.note || 'Udhaar' },
+          ...(Number(entry.paid_amount) > 0 ? [{ type: 'got', amount: Number(entry.paid_amount), date: String(entry.updated_at || '').slice(0, 10), note: 'Paid' }] : [])
+        ];
+    let running = 0;
+    const rowsHtml = timeline.map((ev) => {
+      const isGave = ev.type === 'gave';
+      const amt = Number(ev.amount || 0);
+      running += isGave ? amt : -amt;
+      return `
+        <tr>
+          <td style="white-space:nowrap">${esc(ev.date || '—')}</td>
+          <td>${esc(ev.note || (isGave ? 'Udhaar Given' : 'Payment Received'))}<br><small style="color:var(--muted)">By ${esc(ev.by || 'Staff')}</small></td>
+          <td style="color:#b91c1c;font-weight:700">${isGave ? inr(amt) : '—'}</td>
+          <td style="color:#047857;font-weight:700">${!isGave ? inr(amt) : '—'}</td>
+          <td><strong>${inr(Math.max(0, running))}</strong></td>
+        </tr>
+      `;
+    }).join('');
+    const waStmt = `📒 Khata Statement — Yamuna Prasad Krishna Kumar Jewellers, Motihari\n` +
+      `Customer: ${entry.customer_name} (${entry.phone})\n` +
+      `Total Udhaar (Diye): ${inr(entry.total_amount)}\n` +
+      `Total Jama (Mile): ${inr(entry.paid_amount)}\n` +
+      `Pending Balance (Lena Hai): ${inr(bal)}\n` +
+      (entry.due_date ? `Due Date: ${entry.due_date}\n` : '') +
+      `— Recent Entries —\n` +
+      timeline.slice(-5).map((ev) => `${ev.date || ''} | ${ev.type === 'gave' ? 'Diye −' : 'Mile +'}${inr(ev.amount)} (${ev.note || ''})`).join('\n');
+
+    panel.hidden = false;
+    panel.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;border-bottom:2px solid var(--gold);padding-bottom:10px;margin-bottom:12px">
+        <div>
+          <h3 style="font-family:var(--font-display);font-size:1.55rem;color:var(--emerald);margin:0">Yamuna Prasad Krishna Kumar Jewellers · Khata Statement</h3>
+          <div style="font-size:.86rem;margin-top:2px"><strong>${esc(entry.customer_name)}</strong> · ${esc(entry.phone)}${entry.bill_ref ? ` · Bill: ${esc(entry.bill_ref)}` : ''}${entry.due_date ? ` · Due: ${esc(entry.due_date)}` : ''}</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:.72rem;text-transform:uppercase;color:${bal > 0 ? '#b91c1c' : '#047857'};font-weight:700">${bal > 0 ? 'Lena Hai (Balance Due)' : '✓ Settled'}</div>
+          <strong style="font-size:1.45rem;color:${bal > 0 ? '#b91c1c' : '#047857'}">${inr(bal)}</strong>
+        </div>
+      </div>
+      <div class="bill-summary-chips" style="margin-bottom:10px">
+        <span class="stat-chip">Total Diye (Udhaar): <strong style="color:#b91c1c">${inr(entry.total_amount)}</strong></span>
+        <span class="stat-chip">Total Mile (Jama): <strong style="color:#047857">${inr(entry.paid_amount)}</strong></span>
+        <span class="stat-chip">Entries: <strong>${timeline.length}</strong></span>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table" style="background:#fff;min-width:520px">
+          <thead><tr><th>Date</th><th>Details</th><th>Diye (Udhaar)</th><th>Mile (Jama)</th><th>Balance</th></tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>
+      <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <button type="button" class="btn-kb-gave" data-ld-gave="${esc(entry.id)}">− Diye (Add Udhaar)</button>
+        <button type="button" class="btn-kb-got" data-ld-pay="${esc(entry.id)}">+ Mile (Record Payment)</button>
+        <button type="button" class="btn btn-emerald btn-sm" id="printKhataStmtBtn">🖨 Print Statement</button>
+        <a class="btn btn-wa btn-sm" target="_blank" rel="noopener" href="${waLink(entry.phone, waStmt)}">Send Statement on WhatsApp</a>
+        <button type="button" class="btn btn-outline btn-sm" id="closeKhataStmtBtn" style="color:var(--emerald);border-color:var(--line)">Close ×</button>
+      </div>
+    `;
+  }
+
+  function renderCashbook() {
+    const body = $('cashbookBody');
+    if (!body) return;
+    const all = Array.isArray(ctx().state.cashbook) ? ctx().state.cashbook : [];
+    const fDate = $('cbFilterDate')?.value || '';
+    const rows = fDate ? all.filter((x) => String(x.entry_date || '').slice(0, 10) === fDate) : all;
+    const totalIn = rows.filter((x) => x.entry_type === 'in').reduce((s, x) => s + Number(x.amount || 0), 0);
+    const totalOut = rows.filter((x) => x.entry_type === 'out').reduce((s, x) => s + Number(x.amount || 0), 0);
+    if ($('cbInTotal')) $('cbInTotal').textContent = inr(totalIn);
+    if ($('cbOutTotal')) $('cbOutTotal').textContent = inr(totalOut);
+    if ($('cbNetTotal')) $('cbNetTotal').textContent = inr(totalIn - totalOut);
+    $('cashbookEmpty').hidden = rows.length > 0;
+    const priv = Boolean(ctx().state.privileged);
+    body.innerHTML = rows.map((x) => `
+      <tr>
+        <td style="white-space:nowrap">${esc(x.entry_date)}</td>
+        <td><span class="${x.entry_type === 'in' ? 'pay-chip pay-paid' : 'age-warn'}">${x.entry_type === 'in' ? '+ Cash In' : '− Cash Out'}</span></td>
+        <td><strong>${esc(x.category)}</strong>${x.party_name ? `<br><small>${esc(x.party_name)}</small>` : ''}</td>
+        <td>${esc(x.note || '—')}</td>
+        <td>${esc(x.payment_mode || 'Cash')}</td>
+        <td class="${x.entry_type === 'in' ? 'cb-in' : 'cb-out'}">${x.entry_type === 'in' ? '+' : '−'}${inr(x.amount)}</td>
+        <td><small>${esc(x.created_by || '—')}</small></td>
+        <td>${priv ? `<button type="button" class="btn btn-danger btn-sm" data-cb-del="${esc(x.id)}">Del</button>` : ''}</td>
+      </tr>
+    `).join('');
+  }
+
   function renderLedgerAndOrders() {
     const st = ctx().state;
     const ledger = Array.isArray(st.ledger) ? st.ledger : [];
+    const todayIst = istDateOf(Date.now());
+    const weekLater = new Date(Date.now() + 7 * 86400000 + 5.5 * 3600000).toISOString().split('T')[0];
+
     const totalDue = ledger.reduce((s, e) => s + Math.max(0, Number(e.total_amount || 0) - Number(e.paid_amount || 0)), 0);
+    const totalGot = ledger.reduce((s, e) => s + Number(e.paid_amount || 0), 0);
+    const overdueCnt = ledger.filter((e) => {
+      const bal = Math.max(0, Number(e.total_amount || 0) - Number(e.paid_amount || 0));
+      return bal > 0 && e.due_date && String(e.due_date) < todayIst;
+    }).length;
+    if ($('kbTotalDue')) $('kbTotalDue').textContent = inr(totalDue);
+    if ($('kbTotalGot')) $('kbTotalGot').textContent = inr(totalGot);
+    if ($('kbOverdueCnt')) $('kbOverdueCnt').textContent = overdueCnt;
     if ($('ledgerSummaryLine')) {
-      $('ledgerSummaryLine').textContent = `${ledger.length} accounts · Total Pending Udhaar: ${inr(totalDue)}`;
+      $('ledgerSummaryLine').textContent = `${ledger.length} Khata · Lena Hai: ${inr(totalDue)}`;
     }
+
+    const q = ($('kbSearch')?.value || '').trim().toLowerCase();
+    const filtered = ledger.filter((e) => {
+      const bal = Math.max(0, Number(e.total_amount || 0) - Number(e.paid_amount || 0));
+      if (kbFilter === 'overdue' && !(bal > 0 && e.due_date && e.due_date < todayIst)) return false;
+      if (kbFilter === 'today' && !(bal > 0 && e.due_date === todayIst)) return false;
+      if (kbFilter === 'week' && !(bal > 0 && e.due_date && e.due_date >= todayIst && e.due_date <= weekLater)) return false;
+      if (kbFilter === 'settled' && bal > 0) return false;
+      if (q && !`${e.customer_name} ${e.phone} ${e.bill_ref || ''} ${e.note || ''}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+
     if ($('ledgerBody')) {
-      $('ledgerEmpty').hidden = ledger.length > 0;
-      $('ledgerBody').innerHTML = ledger.map((e) => {
+      $('ledgerEmpty').hidden = filtered.length > 0;
+      const priv = Boolean(st.privileged);
+      $('ledgerBody').innerHTML = filtered.map((e) => {
         const bal = Math.max(0, Number(e.total_amount || 0) - Number(e.paid_amount || 0));
-        const msg = `Namaste ${e.customer_name} ji, Yamuna Prasad Krishna Kumar Jewellers (Motihari) se reminder: aapka bill ${e.bill_ref || ''} ka pending balance ${inr(bal)} hai${e.due_date ? ` (due ${e.due_date})` : ''}. Dhanyawad!`;
+        let dueBadge = '';
+        if (bal > 0 && e.due_date) {
+          if (e.due_date < todayIst) dueBadge = `<span class="due-badge due-overdue">Overdue</span>`;
+          else if (e.due_date === todayIst) dueBadge = `<span class="due-badge due-today">Due Today</span>`;
+          else if (e.due_date <= weekLater) dueBadge = `<span class="due-badge due-week">Due ${esc(e.due_date)}</span>`;
+        }
+        const hiMsg = `Namaste ${e.customer_name} ji 🙏\nYamuna Prasad Krishna Kumar Jewellers (Motihari) se namr nivedan: aapke khata${e.bill_ref ? ` (Bill ${e.bill_ref})` : ''} mein ${inr(bal)} baki hai${e.due_date ? ` (Due: ${e.due_date})` : ''}.\nKripya suvidha anusar bhugtan kar dein. Dhanyawad!`;
         return `
-          <tr>
-            <td><strong>${esc(e.customer_name)}</strong><br><small>${esc(e.phone)}</small></td>
-            <td>${esc(e.bill_ref || '—')}<br><small>${e.due_date ? `Due: ${esc(e.due_date)}` : ''}</small></td>
-            <td>${inr(e.total_amount)}</td>
-            <td>${inr(e.paid_amount)}</td>
-            <td><strong style="color:${bal > 0 ? '#b42318' : '#065f46'}">${inr(bal)}</strong></td>
-            <td><span class="pay-chip ${e.status === 'paid' ? 'pay-paid' : 'pay-pending'}">${esc(e.status)}</span></td>
-            <td style="display:flex;flex-direction:column;gap:5px">
-              ${bal > 0 ? `<button type="button" class="btn btn-emerald btn-sm" data-ld-pay="${esc(e.id)}">+ Payment</button>` : ''}
-              ${bal > 0 ? `<a class="btn btn-wa btn-sm" target="_blank" rel="noopener" href="${waLink(e.phone, msg)}">WhatsApp</a>` : ''}
-              <button type="button" class="btn btn-danger btn-sm" data-ld-del="${esc(e.id)}">Del</button>
-            </td>
-          </tr>
+          <div class="kb-row ${selectedKhataId === e.id ? 'selected' : ''}">
+            <div class="kb-cust" style="cursor:pointer" data-ld-view="${esc(e.id)}">
+              <strong>${esc(e.customer_name)} ${dueBadge}</strong>
+              <small>${esc(e.phone)}${e.bill_ref ? ` · Bill ${esc(e.bill_ref)}` : ''}${e.due_date ? ` · Due ${esc(e.due_date)}` : ''}</small>
+            </div>
+            <div class="kb-amt ${bal > 0 ? 'kb-amt--due' : 'kb-amt--paid'}">
+              <strong>${bal > 0 ? inr(bal) : '₹0'}</strong>
+              <small>${bal > 0 ? 'Lena Hai' : '✓ Settled'}</small>
+            </div>
+            <div class="kb-btns">
+              <button type="button" class="btn-kb-gave" data-ld-gave="${esc(e.id)}">− Diye</button>
+              <button type="button" class="btn-kb-got" data-ld-pay="${esc(e.id)}">+ Mile</button>
+              <button type="button" class="btn btn-outline btn-sm" data-ld-view="${esc(e.id)}" style="color:var(--emerald);border-color:var(--line)">Statement</button>
+            </div>
+            <div class="kb-btns">
+              ${bal > 0 ? `<a class="btn btn-wa btn-sm" target="_blank" rel="noopener" href="${waLink(e.phone, hiMsg)}">Reminder</a>` : ''}
+              ${priv ? `<button type="button" class="btn btn-danger btn-sm" data-ld-del="${esc(e.id)}">Del</button>` : ''}
+            </div>
+          </div>
         `;
       }).join('');
     }
+    renderKhataStatement(selectedKhataId ? ledger.find((x) => x.id === selectedKhataId) : null);
+    renderCashbook();
 
     const orders = Array.isArray(st.customOrders) ? st.customOrders : [];
     if ($('coBody')) {
@@ -1241,10 +1377,16 @@
         actors.map((id) => `<option value="${esc(id)}" ${curSf === id ? 'selected' : ''}>${esc(id)}</option>`).join('');
     }
     const staffFilterVal = priv ? ($('billStaffFilter')?.value || '') : '';
+    const exactDateVal = $('billArchiveDate')?.value || '';
     const periodRows = scopedInvoices.filter((b) => {
       const dt = String(b.invoice_date || '').slice(0, 10);
-      if (billPeriod === 'today' && dt !== todayIst) return false;
-      if (billPeriod === 'month' && !dt.startsWith(monthPrefix)) return false;
+      if (exactDateVal) {
+        if (dt !== exactDateVal) return false;
+      } else {
+        if (billPeriod === 'today' && dt !== todayIst) return false;
+        if (billPeriod === 'archive' && dt >= todayIst) return false;
+        if (billPeriod === 'month' && !dt.startsWith(monthPrefix)) return false;
+      }
       if (staffFilterVal && (b.billed_by_staff_id || b.created_by || '') !== staffFilterVal) return false;
       return true;
     });
@@ -1269,7 +1411,7 @@
     if ($('btKpiTodayLbl')) $('btKpiTodayLbl').textContent = priv ? 'Today' : 'My Today';
     if ($('btKpiTodayVal')) $('btKpiTodayVal').textContent = inr(todayAmt);
     if ($('btKpiTodayCnt')) $('btKpiTodayCnt').textContent = `(${todayScoped.length})`;
-    const pLbl = billPeriod === 'today' ? 'Today' : billPeriod === 'month' ? 'Month' : 'Total';
+    const pLbl = exactDateVal ? exactDateVal : billPeriod === 'today' ? 'Today' : billPeriod === 'archive' ? 'Archive' : billPeriod === 'month' ? 'Month' : 'Total';
     if ($('btKpiTotalLbl')) $('btKpiTotalLbl').textContent = priv ? pLbl : `My ${pLbl}`;
     if ($('btKpiTotalVal')) $('btKpiTotalVal').textContent = inr(totalAmt);
     if ($('btKpiTotalCnt')) $('btKpiTotalCnt').textContent = `(${periodRows.length} · ${totalNetWt.toFixed(1)}g)`;
@@ -1547,33 +1689,153 @@
       } catch (err) { ctx().toast(err.message, true); }
     });
 
+    // Khatabook Sub-Tab Switcher (Khata Book | Daily Cashbook | Custom Orders)
+    document.querySelectorAll('[data-kview]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const v = btn.dataset.kview || 'khata';
+        document.querySelectorAll('[data-kview]').forEach((x) => x.classList.toggle('active', x.dataset.kview === v));
+        if ($('khataViewMain')) $('khataViewMain').hidden = v !== 'khata';
+        if ($('khataViewCashbook')) $('khataViewCashbook').hidden = v !== 'cashbook';
+        if ($('khataViewOrders')) $('khataViewOrders').hidden = v !== 'orders';
+        if (v === 'cashbook') {
+          if ($('cbDate') && !$('cbDate').value) $('cbDate').value = istDateOf(Date.now());
+          renderCashbook();
+        }
+      });
+    });
+
+    document.querySelectorAll('#kbFilterPills .b-pill').forEach((p) => {
+      p.addEventListener('click', () => {
+        kbFilter = p.dataset.kbf || 'all';
+        document.querySelectorAll('#kbFilterPills .b-pill').forEach((x) => x.classList.toggle('active', x.dataset.kbf === kbFilter));
+        renderLedgerAndOrders();
+      });
+    });
+    $('kbSearch')?.addEventListener('input', renderLedgerAndOrders);
+
     $('ledgerBody')?.addEventListener('click', async (e) => {
+      const vw = e.target.closest('[data-ld-view]');
+      if (vw) {
+        selectedKhataId = selectedKhataId === vw.dataset.ldView ? '' : vw.dataset.ldView;
+        renderLedgerAndOrders();
+        if (selectedKhataId) $('khataDetailPanel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        return;
+      }
+      const gave = e.target.closest('[data-ld-gave]');
+      if (gave) {
+        if (ledgerPayBusy) return;
+        const amt = Number(prompt('Udhaar Diye (Amount ₹):') || 0);
+        if (amt <= 0) return;
+        const note = prompt('Note / Item details (optional):', 'New Udhaar') || 'New Udhaar';
+        ledgerPayBusy = true;
+        gave.disabled = true;
+        try {
+          await ctx().api(`/api/admin/ledger/${encodeURIComponent(gave.dataset.ldGave)}`, {
+            method: 'PATCH', body: JSON.stringify({ addCharge: amt, paymentNote: note })
+          });
+          selectedKhataId = gave.dataset.ldGave;
+          await ctx().loadOverview();
+          ctx().toast(`− Diye: Added ${inr(amt)} Udhaar!`);
+        } catch (err) { ctx().toast(err.message, true); }
+        finally { ledgerPayBusy = false; gave.disabled = false; }
+        return;
+      }
       const pay = e.target.closest('[data-ld-pay]');
       if (pay) {
         if (ledgerPayBusy) return;
-        const amt = Number(prompt('Enter payment received (₹):') || 0);
+        const amt = Number(prompt('Jama Mile (Payment received ₹):') || 0);
         if (amt <= 0) return;
+        const note = prompt('Payment note (Cash/UPI/etc.):', 'Showroom collection') || 'Showroom collection';
         ledgerPayBusy = true;
         pay.disabled = true;
         try {
           await ctx().api(`/api/admin/ledger/${encodeURIComponent(pay.dataset.ldPay)}`, {
-            method: 'PATCH',
-            body: JSON.stringify({ addPayment: amt, paymentNote: 'Showroom collection' })
+            method: 'PATCH', body: JSON.stringify({ addPayment: amt, paymentNote: note })
           });
+          selectedKhataId = pay.dataset.ldPay;
           await ctx().loadOverview();
-          ctx().toast(`Recorded payment of ${inr(amt)}!`);
+          ctx().toast(`+ Mile: Recorded ${inr(amt)} payment!`);
         } catch (err) { ctx().toast(err.message, true); }
         finally { ledgerPayBusy = false; pay.disabled = false; }
         return;
       }
       const del = e.target.closest('[data-ld-del]');
-      if (del && confirm('Delete this udhaar entry?')) {
+      if (del && confirm('Delete this customer khata entry?')) {
         try {
           await ctx().api(`/api/admin/ledger/${encodeURIComponent(del.dataset.ldDel)}`, { method: 'DELETE' });
+          if (selectedKhataId === del.dataset.ldDel) selectedKhataId = '';
           await ctx().loadOverview();
-          ctx().toast('Udhaar entry deleted.');
+          ctx().toast('Khata entry deleted.');
         } catch (err) { ctx().toast(err.message, true); }
       }
+    });
+
+    $('khataDetailPanel')?.addEventListener('click', async (e) => {
+      if (e.target.closest('#closeKhataStmtBtn')) { selectedKhataId = ''; renderLedgerAndOrders(); return; }
+      if (e.target.closest('#printKhataStmtBtn')) {
+        document.body.classList.remove('printing-zreport');
+        document.body.classList.add('printing-statement');
+        window.print();
+        setTimeout(() => document.body.classList.remove('printing-statement'), 1200);
+        return;
+      }
+      const gave = e.target.closest('[data-ld-gave]');
+      if (gave) { document.querySelector(`#ledgerBody [data-ld-gave="${gave.dataset.ldGave}"]`)?.click(); return; }
+      const pay = e.target.closest('[data-ld-pay]');
+      if (pay) { document.querySelector(`#ledgerBody [data-ld-pay="${pay.dataset.ldPay}"]`)?.click(); }
+    });
+
+    // Daily Cashbook Events
+    $('cbFilterDate')?.addEventListener('change', renderCashbook);
+    $('cbShowAllBtn')?.addEventListener('click', () => { if ($('cbFilterDate')) $('cbFilterDate').value = ''; renderCashbook(); });
+    $('cashbookForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await ctx().api('/api/admin/cashbook', {
+          method: 'POST',
+          body: JSON.stringify({
+            entryType: $('cbType').value,
+            amount: Number($('cbAmount').value) || 0,
+            entryDate: $('cbDate').value || istDateOf(Date.now()),
+            category: $('cbCategory').value,
+            paymentMode: $('cbMode').value,
+            partyName: $('cbParty').value.trim(),
+            note: $('cbNote').value.trim()
+          })
+        });
+        $('cashbookForm').reset();
+        if ($('cbDate')) $('cbDate').value = istDateOf(Date.now());
+        await ctx().loadOverview();
+        ctx().toast('Cashbook entry saved!');
+      } catch (err) { ctx().toast(err.message, true); }
+    });
+    $('cashbookBody')?.addEventListener('click', async (e) => {
+      const del = e.target.closest('[data-cb-del]');
+      if (del && confirm('Delete this cashbook entry?')) {
+        try {
+          await ctx().api(`/api/admin/cashbook/${encodeURIComponent(del.dataset.cbDel)}`, { method: 'DELETE' });
+          await ctx().loadOverview();
+          ctx().toast('Cashbook entry deleted.');
+        } catch (err) { ctx().toast(err.message, true); }
+      }
+    });
+
+    // Archive date & Owner Clear Demo Bills
+    $('billArchiveDate')?.addEventListener('change', updateBillComputedUI);
+    $('clearDemoBillsBtn')?.addEventListener('click', async () => {
+      const modeAns = prompt('Type "OLD" to clear only bills BEFORE today, OR "ALL" to clear ALL demo bills (testing cleanup):', 'OLD');
+      if (!modeAns) return;
+      const m = modeAns.trim().toUpperCase();
+      if (m !== 'OLD' && m !== 'ALL') { ctx().toast('Cancelled — type OLD or ALL.', true); return; }
+      const confirmAns = prompt(`⚠ ${m === 'ALL' ? 'This will DELETE ALL bills!' : 'This will DELETE all bills before today!'}\nType DELETE in capitals to confirm:`);
+      if (String(confirmAns || '').trim().toUpperCase() !== 'DELETE') { ctx().toast('Cancelled safely — no bills deleted.'); return; }
+      try {
+        const res = await ctx().api('/api/admin/invoices/clear-demo', {
+          method: 'POST', body: JSON.stringify({ mode: m === 'ALL' ? 'all' : 'before_today', confirm: 'DELETE' })
+        });
+        await ctx().loadOverview();
+        ctx().toast(`Cleared ${res.deletedCount || 0} demo bills (logged in Owner Audit Alerts)!`);
+      } catch (err) { ctx().toast(err.message, true); }
     });
 
     $('coForm')?.addEventListener('submit', async (e) => {
@@ -2022,7 +2284,8 @@
     });
     document.querySelectorAll('#billPeriodPills .b-pill').forEach((p) => {
       p.addEventListener('click', () => {
-        billPeriod = p.dataset.bp || 'all';
+        billPeriod = p.dataset.bp || 'today';
+        if ($('billArchiveDate')) $('billArchiveDate').value = '';
         document.querySelectorAll('#billPeriodPills .b-pill').forEach((x) => x.classList.toggle('active', x.dataset.bp === billPeriod));
         updateBillComputedUI();
       });

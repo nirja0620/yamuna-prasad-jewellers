@@ -646,31 +646,118 @@
         </div>
       </section>
 
-      <!-- TAB 5: UDHAAR & CUSTOM ORDERS -->
+      <!-- TAB 5: KHATABOOK (KHATA + DAILY CASHBOOK + CUSTOM ORDERS) -->
       <section class="panel" id="panel-ledger">
-        <div class="panel-card" style="margin-bottom:20px">
-          <h2>Udhaar / Credit Ledger (Admin Only)</h2>
-          <p class="panel-sub" id="ledgerSummaryLine">Track pending customer balances, record partial payments &amp; send 1-click WhatsApp reminders.</p>
-          <form id="ledgerForm" class="form-grid-3" style="margin-bottom:18px">
-            <div class="field"><label for="ldName">Customer Name *</label><input type="text" id="ldName" required placeholder="e.g. Rajesh Verma" /></div>
-            <div class="field"><label for="ldPhone">Mobile Number *</label><input type="tel" id="ldPhone" required placeholder="10-digit number" /></div>
-            <div class="field"><label for="ldBillRef">Bill / Ref No.</label><input type="text" id="ldBillRef" placeholder="YPKK-2026-014" /></div>
-            <div class="field"><label for="ldTotal">Total Amount (₹) *</label><input type="number" id="ldTotal" min="1" step="1" required /></div>
-            <div class="field"><label for="ldPaid">Paid / Advance (₹)</label><input type="number" id="ldPaid" min="0" step="1" value="0" /></div>
-            <div class="field"><label for="ldDue">Due Date</label><input type="date" id="ldDue" /></div>
-            <div class="field" style="grid-column:span 2"><label for="ldNote">Note</label><input type="text" id="ldNote" placeholder="Item details or promised date..." /></div>
-            <div class="field field--end"><button type="submit" class="btn btn-gold">+ Add Udhaar Entry</button></div>
-          </form>
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead><tr><th>Customer</th><th>Bill / Due</th><th>Total</th><th>Paid</th><th>Balance Due</th><th>Status</th><th>Actions</th></tr></thead>
-              <tbody id="ledgerBody"></tbody>
-            </table>
+        <div class="bill-subnav no-print">
+          <div class="bill-subtabs" role="tablist" aria-label="Khata and order sections">
+            <button type="button" class="bill-subtab active" data-kview="khata">📒 Khata Book (Udhaar)</button>
+            <button type="button" class="bill-subtab" data-kview="cashbook">💵 Daily Cashbook</button>
+            <button type="button" class="bill-subtab" data-kview="orders">💍 Custom Orders</button>
           </div>
-          <p class="empty-msg" id="ledgerEmpty" hidden>No udhaar entries yet.</p>
+          <span class="bsk-pill" id="ledgerSummaryLine">0 accounts</span>
         </div>
 
-        <div class="panel-card">
+        <!-- VIEW 1: KHATABOOK CUSTOMER-WISE UDHAAR -->
+        <div id="khataViewMain">
+          <div class="panel-card" style="margin-bottom:16px">
+            <div class="kb-kpi-grid">
+              <div class="kb-kpi kb-kpi--red"><span>Total Lena Hai (You Will Get)</span><strong id="kbTotalDue">₹0</strong></div>
+              <div class="kb-kpi kb-kpi--green"><span>Total Jama (Collected)</span><strong id="kbTotalGot">₹0</strong></div>
+              <div class="kb-kpi kb-kpi--warn"><span>Overdue Accounts</span><strong id="kbOverdueCnt">0</strong></div>
+            </div>
+
+            <details style="margin-bottom:14px">
+              <summary style="cursor:pointer;padding:8px 12px;background:#fdf9ee;border:1px solid var(--gold);border-radius:8px;font-size:.82rem;font-weight:700;color:var(--emerald)">+ Add New Customer Khata Entry</summary>
+              <form id="ledgerForm" class="form-grid-3" style="margin-top:10px;padding:12px;background:var(--ivory);border:1px solid var(--line);border-radius:8px">
+                <div class="field"><label for="ldName">Customer Name *</label><input type="text" id="ldName" required placeholder="e.g. Rajesh Verma" /></div>
+                <div class="field"><label for="ldPhone">Mobile Number *</label><input type="tel" id="ldPhone" required placeholder="10-digit number" /></div>
+                <div class="field"><label for="ldBillRef">Bill / Ref No.</label><input type="text" id="ldBillRef" placeholder="YPKK-2026-014" /></div>
+                <div class="field"><label for="ldTotal">Udhaar Amount (₹) *</label><input type="number" id="ldTotal" min="1" step="1" required /></div>
+                <div class="field"><label for="ldPaid">Jama / Advance (₹)</label><input type="number" id="ldPaid" min="0" step="1" value="0" /></div>
+                <div class="field"><label for="ldDue">Due Date (Reminder)</label><input type="date" id="ldDue" /></div>
+                <div class="field" style="grid-column:span 2"><label for="ldNote">Note / Item Details</label><input type="text" id="ldNote" placeholder="e.g. Gold ring balance, promised Friday..." /></div>
+                <div class="field field--end"><button type="submit" class="btn btn-gold">+ Save Khata Entry</button></div>
+              </form>
+            </details>
+
+            <div class="panel-head" style="margin-bottom:10px">
+              <div class="period-pills" id="kbFilterPills">
+                <button type="button" class="b-pill active" data-kbf="all">Sabhi</button>
+                <button type="button" class="b-pill" data-kbf="overdue">Overdue</button>
+                <button type="button" class="b-pill" data-kbf="today">Aaj Due</button>
+                <button type="button" class="b-pill" data-kbf="week">Is Hafte</button>
+                <button type="button" class="b-pill" data-kbf="settled">✓ Settled</button>
+              </div>
+              <input type="search" id="kbSearch" placeholder="Search customer name or mobile..." style="padding:7px 12px;border:1px solid var(--line);border-radius:999px;font-size:.8rem;min-width:220px" />
+            </div>
+
+            <div id="ledgerBody" class="kb-list"></div>
+            <p class="empty-msg" id="ledgerEmpty" hidden>No customer khata entries match this filter.</p>
+          </div>
+
+          <!-- Customer Statement Timeline Drawer (also Print-Ready!) -->
+          <div id="khataDetailPanel" class="kb-detail-panel" hidden></div>
+        </div>
+
+        <!-- VIEW 2: DAILY CASHBOOK (CASH IN / CASH OUT) -->
+        <div id="khataViewCashbook" class="panel-card" hidden>
+          <div class="panel-head" style="margin-bottom:10px">
+            <div>
+              <h2>💵 Daily Cashbook (Cash In / Cash Out)</h2>
+              <p class="panel-sub" style="margin-bottom:0">Roz ke dukaan kharch (chai, karigar, polishing, advance, bijli, courier) &amp; cash entries ka hisab.</p>
+            </div>
+            <div class="filters">
+              <input type="date" id="cbFilterDate" aria-label="Filter cashbook by date" />
+              <button type="button" class="btn btn-outline btn-sm" id="cbShowAllBtn" style="color:var(--emerald);border-color:var(--line)">All Dates</button>
+            </div>
+          </div>
+
+          <div class="kb-kpi-grid">
+            <div class="kb-kpi kb-kpi--green"><span>Total Cash In (+)</span><strong id="cbInTotal">₹0</strong></div>
+            <div class="kb-kpi kb-kpi--red"><span>Total Cash Out (−)</span><strong id="cbOutTotal">₹0</strong></div>
+            <div class="kb-kpi"><span>Net Cash Balance</span><strong id="cbNetTotal" style="color:var(--emerald)">₹0</strong></div>
+          </div>
+
+          <form id="cashbookForm" class="form-grid-3" style="margin-bottom:16px;padding:14px;background:var(--ivory);border:1px solid var(--line);border-radius:8px">
+            <div class="field"><label for="cbType">Entry Type</label>
+              <select id="cbType">
+                <option value="out">− Cash Out (Kharch / Diya)</option>
+                <option value="in">+ Cash In (Aamad / Mila)</option>
+              </select>
+            </div>
+            <div class="field"><label for="cbAmount">Amount (₹) *</label><input type="number" id="cbAmount" min="1" step="1" required placeholder="e.g. 500" /></div>
+            <div class="field"><label for="cbDate">Date</label><input type="date" id="cbDate" /></div>
+            <div class="field"><label for="cbCategory">Category</label>
+              <select id="cbCategory">
+                <option value="Chai / Snacks">Chai / Snacks</option>
+                <option value="Karigar / Polishing">Karigar / Polishing</option>
+                <option value="Staff Advance">Staff Advance</option>
+                <option value="Courier / Transport">Courier / Transport</option>
+                <option value="Electricity / Rent">Electricity / Rent</option>
+                <option value="Customer Cash Sale">Customer Cash Sale</option>
+                <option value="Old Gold Cash">Old Gold Cash</option>
+                <option value="Miscellaneous">Miscellaneous</option>
+              </select>
+            </div>
+            <div class="field"><label for="cbMode">Mode</label>
+              <select id="cbMode"><option value="Cash">Cash</option><option value="UPI">UPI</option><option value="Bank">Bank</option></select>
+            </div>
+            <div class="field"><label for="cbParty">Party / Name (optional)</label><input type="text" id="cbParty" placeholder="e.g. Raju Karigar" /></div>
+            <div class="field" style="grid-column:span 2"><label for="cbNote">Note / Details</label><input type="text" id="cbNote" placeholder="e.g. Ring polishing 2 pcs" /></div>
+            <div class="field field--end"><button type="submit" class="btn btn-gold">+ Save Entry</button></div>
+          </form>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Date</th><th>Type</th><th>Category / Party</th><th>Note</th><th>Mode</th><th>Amount</th><th>By</th><th></th></tr></thead>
+              <tbody id="cashbookBody"></tbody>
+            </table>
+          </div>
+          <p class="empty-msg" id="cashbookEmpty" hidden>No cashbook entries for this filter.</p>
+        </div>
+
+        <!-- VIEW 3: CUSTOM ORDERS -->
+        <div id="khataViewOrders" class="panel-card" hidden>
           <h2>Custom Order Tracker</h2>
           <p class="panel-sub">Track bridal &amp; made-to-order pieces with Locked vs Open (delivery-day) gold rate, advance, balance &amp; WhatsApp reminders.</p>
           <form id="coForm" class="form-grid-3" style="margin-bottom:18px">
@@ -882,19 +969,22 @@
           </div>
         </div>
 
-        <!-- VIEW 3: SAVED BILLS REGISTER (Clean dedicated sub-view!) -->
+        <!-- VIEW 3: SAVED BILLS REGISTER (Today-First + Separate Old Bills Archive + Clear Demo!) -->
         <div class="panel-card no-print" id="billViewSaved" hidden>
           <div class="panel-head" style="margin-bottom:12px">
             <div>
-              <h2 id="billTabSummaryTitle" style="font-size:1.55rem">Saved Bills Register</h2>
-              <p class="panel-sub" id="billTabSummarySub" style="margin-bottom:0">All bills saved with Staff ID stamp.</p>
+              <h2 id="billTabSummaryTitle" style="font-size:1.55rem">Today's Bills</h2>
+              <p class="panel-sub" id="billTabSummarySub" style="margin-bottom:0">Fresh view shows today's bills only. Use Old Bills Archive for previous days.</p>
             </div>
             <div class="period-pills" id="billPeriodPills">
-              <button type="button" class="b-pill active" data-bp="all">All Time</button>
-              <button type="button" class="b-pill" data-bp="today">Today</button>
+              <button type="button" class="b-pill active" data-bp="today">Today</button>
+              <button type="button" class="b-pill" data-bp="archive">📂 Old Bills Archive</button>
               <button type="button" class="b-pill" data-bp="month">This Month</button>
+              <button type="button" class="b-pill" data-bp="all">All Time</button>
+              <input type="date" id="billArchiveDate" aria-label="Filter by exact date" title="Filter by specific date" style="padding:5px 9px;border:1px solid var(--line);border-radius:999px;font-size:.74rem" />
               <select id="billStaffFilter" class="priv-only" aria-label="Filter billing summary by staff" style="padding:5px 10px;border:1px solid var(--line);border-radius:999px;background:var(--paper);font-size:.74rem"><option value="">All Staff</option></select>
               <input type="search" id="billSearch" placeholder="Search bill, name, staff..." style="padding:6px 10px;border:1px solid var(--line);border-radius:999px;font-size:.76rem" />
+              <button type="button" class="btn btn-danger btn-sm priv-only" id="clearDemoBillsBtn" title="Owner-only: remove old or demo test bills">🗑 Clear Demo Bills</button>
             </div>
           </div>
           <div id="btStaffBreakdownBar" class="bill-summary-chips" style="margin-bottom:10px"></div>
