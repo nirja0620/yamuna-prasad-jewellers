@@ -710,181 +710,153 @@
 
       <!-- TAB 6: PRO JEWELLERY GST BILLING (Staff + Owner/Dev!) -->
       <section class="panel" id="panel-billing">
-        <!-- Live Role-Aware Billing Summary Card (Staff sees OWN totals & bills; Owner sees ALL staff totals!) -->
-        <div class="panel-card no-print" style="margin-bottom:18px;border-color:var(--gold)">
-          <div class="panel-head" style="margin-bottom:12px">
-            <div>
-              <h2 id="billTabSummaryTitle" style="font-size:1.55rem">Billing Sales Summary</h2>
-              <p class="panel-sub" id="billTabSummarySub" style="margin-bottom:0">Total bills cut &amp; total sales amount — updates live as every bill is saved.</p>
-            </div>
-            <div class="period-pills" id="billPeriodPills">
-              <button type="button" class="b-pill active" data-bp="all">All Time</button>
-              <button type="button" class="b-pill" data-bp="today">Today</button>
-              <button type="button" class="b-pill" data-bp="month">This Month</button>
-              <select id="billStaffFilter" class="priv-only" aria-label="Filter billing summary by staff" style="padding:5px 10px;border:1px solid var(--line);border-radius:999px;background:var(--paper);font-size:.74rem"><option value="">All Staff</option></select>
-            </div>
+        <!-- Clean Single-Row Billing Sub-Bar + Slim Sales Strip -->
+        <div class="bill-subnav no-print">
+          <div class="bill-subtabs" role="tablist" aria-label="Billing sections">
+            <button type="button" class="bill-subtab active" data-bview="new">🧾 New Bill</button>
+            <button type="button" class="bill-subtab" data-bview="saved">📋 Saved Bills</button>
+            <button type="button" class="bill-subtab" data-bview="dayclose" id="toggleDayCloseBtn">🧮 Day-End Close</button>
           </div>
-          <section class="kpi-grid kpi-grid--3" style="margin-bottom:10px">
-            <div class="kpi-card kpi-card--accent">
-              <span class="kpi-label" id="btKpiTodayLbl">Today's Sales</span>
-              <strong class="kpi-val" id="btKpiTodayVal">₹0</strong>
-              <span class="kpi-sub" id="btKpiTodayCnt">0 bills cut today</span>
-            </div>
-            <div class="kpi-card">
-              <span class="kpi-label" id="btKpiTotalLbl">Total Sales (Filtered)</span>
-              <strong class="kpi-val" id="btKpiTotalVal">₹0</strong>
-              <span class="kpi-sub" id="btKpiTotalCnt">0 bills · 0.00 g net wt</span>
-            </div>
-            <div class="kpi-card">
-              <span class="kpi-label">Collected / Pending Balance</span>
-              <strong class="kpi-val" id="btKpiCollectedVal">₹0</strong>
-              <span class="kpi-sub" id="btKpiPendingVal">Pending: ₹0</span>
-            </div>
-          </section>
-          <div id="btStaffBreakdownBar" class="bill-summary-chips"></div>
+          <div class="bill-slim-kpis">
+            <span class="bsk-pill bsk-pill--accent"><span id="btKpiTodayLbl">Today</span>: <strong id="btKpiTodayVal">₹0</strong> <small id="btKpiTodayCnt">(0)</small></span>
+            <span class="bsk-pill"><span id="btKpiTotalLbl">Total</span>: <strong id="btKpiTotalVal">₹0</strong> <small id="btKpiTotalCnt">(0)</small></span>
+            <span class="bsk-pill">Paid: <strong id="btKpiCollectedVal">₹0</strong> · <small id="btKpiPendingVal">Pending: ₹0</small></span>
+            <span class="staff-chip" id="billActorBadge">Billed By: —</span>
+          </div>
         </div>
 
-        <div class="panel-card no-print" style="margin-bottom:20px">
-          <div class="panel-head">
-            <div>
-              <h2>Pro Jewellery Billing &amp; GST Invoice</h2>
-              <p class="panel-sub">Multi-item cart, Stock pick (auto-sold), Making (% / ₹/g / Flat), HUID, Exchange, Split Payments, Auto-Udhaar, WhatsApp &amp; A4/80mm Print.</p>
-            </div>
-            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-              <span class="staff-chip" id="billActorBadge">Billed By: —</span>
-              <button type="button" class="btn btn-outline btn-sm" id="toggleDayCloseBtn">🧮 Day-End Cash Close</button>
-              <button type="button" class="btn btn-outline btn-sm" id="newBlankBillBtn">+ New Blank Bill</button>
-            </div>
-          </div>
-
-          <!-- CA-Editable GST & Terms (Owner/Dev Only) -->
-          <details class="priv-only" style="margin-bottom:16px">
-            <summary style="cursor:pointer;font-size:.82rem;font-weight:700;color:var(--emerald);padding:8px 12px;background:#fdf9ee;border:1px solid var(--gold);border-radius:8px">⚙ CA-Editable GST Settings, HUID Fee &amp; Bill Terms (Owner / Developer Only)</summary>
-            <form id="gstConfigForm" class="form-grid-3" style="margin-top:10px;padding:14px;background:var(--ivory);border:1px solid var(--line);border-radius:8px">
-              <div class="field"><label for="gstGstin">Showroom GSTIN</label><input type="text" id="gstGstin" placeholder="10XXXXX0000X1Z5" /></div>
-              <div class="field"><label for="gstStateCode">State Code</label><input type="text" id="gstStateCode" value="10" placeholder="10 (Bihar)" /></div>
-              <div class="field"><label for="gstPrefix">Invoice Prefix</label><input type="text" id="gstPrefix" value="YPKK" /></div>
-              <div class="field"><label for="gstMetalPct">Metal / Jewellery GST (%)</label><input type="number" id="gstMetalPct" step="0.25" min="0" max="28" value="3" /></div>
-              <div class="field"><label for="gstMakingPct">Making Charge GST (%)</label><input type="number" id="gstMakingPct" step="0.25" min="0" max="28" value="5" /></div>
-              <div class="field"><label for="gstHuidFee">Default Hallmark Fee (₹/pc)</label><input type="number" id="gstHuidFee" step="1" min="0" value="45" /></div>
-              <div class="field check-group" style="grid-column:1 / -1">
-                <label><input type="checkbox" id="gstSeparate" /> Tax making separately (CA toggle)</label>
+        <!-- VIEW 1: NEW BILL WORKSPACE (Clean & Calm!) -->
+        <div id="billViewNew" class="no-print">
+          <div class="bill-section-card">
+            <div class="bill-section-title">
+              <span>New Bill / Estimate</span>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                <button type="button" class="btn btn-outline btn-sm" id="newBlankBillBtn">+ New Blank Bill</button>
               </div>
-              <div class="field field--full"><label for="gstTerms">Terms &amp; Conditions / Buyback Policy Footer</label><input type="text" id="gstTerms" placeholder="Goods once sold can be exchanged per showroom policy. Subject to Motihari jurisdiction." /></div>
-              <div class="field field--end" style="grid-column:1 / -1"><button type="submit" class="btn btn-outline btn-sm">Save GST &amp; Invoice Settings</button></div>
-            </form>
-          </details>
+            </div>
 
-          <!-- Document Type + Supply + Customer Details -->
-          <div class="form-grid-3" style="margin-bottom:14px">
-            <div class="field">
-              <label for="billType">Bill Type</label>
-              <select id="billType">
-                <option value="tax_invoice">Tax Invoice (GST)</option>
-                <option value="estimate">Estimate / Quotation</option>
-                <option value="advance">Advance Receipt</option>
+            <!-- CA-Editable GST & Terms (Owner/Dev Only) -->
+            <details class="priv-only" style="margin-bottom:14px">
+              <summary style="cursor:pointer;font-size:.78rem;font-weight:700;color:var(--emerald);padding:7px 12px;background:#fdf9ee;border:1px solid var(--gold);border-radius:8px">⚙ GST Settings, HUID Fee &amp; Terms (Owner Only)</summary>
+              <form id="gstConfigForm" class="form-grid-3" style="margin-top:8px;padding:12px;background:var(--ivory);border:1px solid var(--line);border-radius:8px">
+                <div class="field"><label for="gstGstin">Showroom GSTIN</label><input type="text" id="gstGstin" placeholder="10XXXXX0000X1Z5" /></div>
+                <div class="field"><label for="gstStateCode">State Code</label><input type="text" id="gstStateCode" value="10" placeholder="10 (Bihar)" /></div>
+                <div class="field"><label for="gstPrefix">Invoice Prefix</label><input type="text" id="gstPrefix" value="YPKK" /></div>
+                <div class="field"><label for="gstMetalPct">Metal / Jewellery GST (%)</label><input type="number" id="gstMetalPct" step="0.25" min="0" max="28" value="3" /></div>
+                <div class="field"><label for="gstMakingPct">Making Charge GST (%)</label><input type="number" id="gstMakingPct" step="0.25" min="0" max="28" value="5" /></div>
+                <div class="field"><label for="gstHuidFee">Default Hallmark Fee (₹/pc)</label><input type="number" id="gstHuidFee" step="1" min="0" value="45" /></div>
+                <div class="field check-group" style="grid-column:1 / -1">
+                  <label><input type="checkbox" id="gstSeparate" /> Tax making separately (CA toggle)</label>
+                </div>
+                <div class="field field--full"><label for="gstTerms">Terms &amp; Conditions Footer</label><input type="text" id="gstTerms" placeholder="Goods once sold can be exchanged as per showroom policy with original bill &amp; HUID intact. Subject to Motihari jurisdiction." /></div>
+                <div class="field field--end" style="grid-column:1 / -1"><button type="submit" class="btn btn-outline btn-sm">Save GST Settings</button></div>
+              </form>
+            </details>
+
+            <!-- Compact Bill & Customer Details -->
+            <div class="form-grid-3">
+              <div class="field">
+                <label for="billType">Bill Type</label>
+                <select id="billType">
+                  <option value="tax_invoice">Tax Invoice (GST)</option>
+                  <option value="estimate">Estimate / Quotation</option>
+                  <option value="advance">Advance Receipt</option>
+                </select>
+              </div>
+              <div class="field"><label for="billNo">Invoice No.</label><input type="text" id="billNo" /></div>
+              <div class="field"><label for="billDate">Date</label><input type="date" id="billDate" /></div>
+              <div class="field"><label for="billCustName">Customer Name *</label><input type="text" id="billCustName" placeholder="Full Name" /></div>
+              <div class="field"><label for="billCustPhone">Mobile (Repeat Auto-Fill)</label><input type="tel" id="billCustPhone" placeholder="10-digit mobile..." autocomplete="off" /></div>
+              <div class="field"><label for="billCustPan">PAN (₹2L+ Mandatory)</label><input type="text" id="billCustPan" maxlength="10" placeholder="ABCDE1234F" style="text-transform:uppercase" /></div>
+              <div class="field" style="grid-column:span 2"><label for="billCustAddr">Customer Address</label><input type="text" id="billCustAddr" placeholder="Motihari, East Champaran, Bihar" /></div>
+              <div class="field">
+                <label for="billPos">Place of Supply</label>
+                <select id="billPos">
+                  <option value="10-Bihar|intra">10 - Bihar (CGST+SGST)</option>
+                  <option value="09-Uttar Pradesh|inter">09 - UP (IGST)</option>
+                  <option value="20-Jharkhand|inter">20 - Jharkhand (IGST)</option>
+                  <option value="19-West Bengal|inter">19 - WB (IGST)</option>
+                  <option value="07-Delhi|inter">07 - Delhi (IGST)</option>
+                  <option value="27-Maharashtra|inter">27 - Maharashtra (IGST)</option>
+                  <option value="Other State|inter">Other State (IGST)</option>
+                </select>
+              </div>
+              <div class="field"><label for="billCustGstin">Customer GSTIN (optional)</label><input type="text" id="billCustGstin" placeholder="B2B only" style="text-transform:uppercase" /></div>
+              <div class="field"><label for="billSalesperson">Salesperson (optional)</label><input type="text" id="billSalesperson" placeholder="Auto = Logged-in staff" /></div>
+              <div class="field"><label for="billNote">Bill Note (optional)</label><input type="text" id="billNote" placeholder="e.g. Ring size 14" /></div>
+            </div>
+            <div id="custLookupBadge" class="cust-lookup-badge" hidden></div>
+          </div>
+
+          <!-- Items Card -->
+          <div class="bill-section-card">
+            <div class="bill-section-title">
+              <span>Jewellery Items</span>
+              <span class="enter-hint">Press <strong>Enter</strong> to jump next →</span>
+            </div>
+            <div class="bill-item-pick-bar">
+              <input type="text" id="billScanInput" class="scan-input" placeholder="📷 Scan QR / Code + Enter" autocomplete="off" aria-label="Scan QR tag or enter item code" />
+              <select id="billStockPick"><option value="">— Pick from Live Stock —</option></select>
+              <button type="button" class="btn btn-emerald btn-sm" id="addFromStockBtn">+ Pick</button>
+              <select id="quickPresetAdd" aria-label="Quick add common jewellery item" style="max-width:210px;border-color:var(--gold);background:#fff">
+                <option value="">+ Common Item...</option>
               </select>
+              <button type="button" class="btn btn-outline btn-sm" id="addBillRowBtn">+ Blank Item</button>
             </div>
-            <div class="field"><label for="billNo">Invoice / Ref No.</label><input type="text" id="billNo" /></div>
-            <div class="field"><label for="billDate">Invoice Date</label><input type="date" id="billDate" /></div>
-            <div class="field">
-              <label for="billPos">Place of Supply (GST Type)</label>
-              <select id="billPos">
-                <option value="10-Bihar|intra">10 - Bihar (CGST + SGST)</option>
-                <option value="09-Uttar Pradesh|inter">09 - Uttar Pradesh (IGST)</option>
-                <option value="20-Jharkhand|inter">20 - Jharkhand (IGST)</option>
-                <option value="19-West Bengal|inter">19 - West Bengal (IGST)</option>
-                <option value="07-Delhi|inter">07 - Delhi (IGST)</option>
-                <option value="27-Maharashtra|inter">27 - Maharashtra (IGST)</option>
-                <option value="Other State|inter">Other State (IGST)</option>
-              </select>
-            </div>
-            <div class="field"><label for="billCustName">Customer Name *</label><input type="text" id="billCustName" placeholder="Full Name" /></div>
-            <div class="field">
-              <label for="billCustPhone">Customer Mobile (Auto-Fill)</label>
-              <input type="tel" id="billCustPhone" placeholder="Type 10-digit mobile..." autocomplete="off" />
-            </div>
-            <div class="field"><label for="billCustPan">Customer PAN (₹2L+ Mandatory)</label><input type="text" id="billCustPan" maxlength="10" placeholder="ABCDE1234F" style="text-transform:uppercase" /></div>
-            <div class="field"><label for="billCustGstin">Customer GSTIN (B2B optional)</label><input type="text" id="billCustGstin" placeholder="Optional" style="text-transform:uppercase" /></div>
-            <div class="field"><label for="billSalesperson">Counter Salesperson</label><input type="text" id="billSalesperson" placeholder="Auto = Logged-in staff" /></div>
-            <div class="field field--full"><label for="billCustAddr">Customer Address</label><input type="text" id="billCustAddr" placeholder="Motihari, East Champaran, Bihar" /></div>
-          </div>
-          <div id="custLookupBadge" class="cust-lookup-badge" hidden></div>
 
-          <!-- QR / Barcode Scanner + Quick Pick from Live Stock Inventory -->
-          <div class="bill-item-pick-bar">
-            <strong style="font-size:.78rem;color:var(--emerald)">📷 Scan / Pick:</strong>
-            <input type="text" id="billScanInput" class="scan-input" placeholder="Scan QR tag or enter code (Enter)" autocomplete="off" aria-label="Scan QR tag or enter item code" />
-            <select id="billStockPick"><option value="">— Select an in-stock piece (auto-fills Wt, HUID, Purity &amp; Rate) —</option></select>
-            <button type="button" class="btn btn-emerald btn-sm" id="addFromStockBtn">+ Add Picked Item</button>
-            <button type="button" class="btn btn-outline btn-sm" id="addBillRowBtn">+ Add Item</button>
-          </div>
+            <div id="billItemsBody" class="bill-cart-list"></div>
+            <datalist id="jewelleryItemPresets"></datalist>
+            <div id="billItemsSummary" class="bill-summary-chips"></div>
 
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-            <span class="enter-hint">⌨ Smooth Entry: Press <strong>Enter</strong> to jump to next field · Last field + <strong>Enter</strong> adds a new item!</span>
-            <select id="quickPresetAdd" aria-label="Quick add common jewellery item" style="padding:6px 10px;border:1px solid var(--gold);border-radius:999px;background:#fdf9ee;font-size:.76rem;font-weight:600;color:var(--emerald)">
-              <option value="">+ Quick Add Jewellery Item...</option>
-            </select>
-          </div>
-
-          <!-- Clean Zero-Scroll Multi-Item Jewellery Cart -->
-          <div id="billItemsBody" class="bill-cart-list"></div>
-          <datalist id="jewelleryItemPresets"></datalist>
-          <div id="billItemsSummary" class="bill-summary-chips"></div>
-
-          <!-- Multi-Item Old Gold / Silver Exchange -->
-          <div class="bill-ex-box">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-              <strong style="font-size:.86rem;color:var(--emerald)">♻ Old Gold / Silver Exchange (Multiple Items Supported)</strong>
-              <button type="button" class="btn btn-outline btn-sm" id="addExRowBtn">+ Add Old Exchange Item</button>
-            </div>
-            <div id="billExWrap"></div>
-          </div>
-
-          <!-- Discount, Round Off & Split Payments -->
-          <div class="form-grid-3" style="margin-top:14px">
-            <div class="field"><label for="billOverallDisc">Extra Bill Discount (₹)</label><input type="number" id="billOverallDisc" min="0" value="0" /></div>
-            <div class="field"><label for="billNote">Bill Note / Remarks</label><input type="text" id="billNote" placeholder="e.g. Ring size 14, gift box included" /></div>
-            <div class="field check-group" style="align-items:flex-end;padding-bottom:8px">
-              <label><input type="checkbox" id="billAutoRound" checked /> Round Off ₹</label>
+            <!-- Compact Exchange Box -->
+            <div class="bill-ex-box">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                <strong style="font-size:.82rem;color:var(--emerald)">♻ Old Gold / Silver Exchange</strong>
+                <button type="button" class="btn btn-outline btn-sm" id="addExRowBtn">+ Add Exchange</button>
+              </div>
+              <div id="billExWrap"></div>
             </div>
           </div>
 
-          <div style="margin-top:12px;padding:12px;background:var(--ivory);border:1px solid var(--line);border-radius:8px">
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-              <strong style="font-size:.84rem;color:var(--emerald)">💳 Split Payment Modes (Cash + UPI + Card + Bank + Advance)</strong>
-              <button type="button" class="btn btn-outline btn-sm" id="fillFullCashBtn">Fill Full → Cash</button>
-              <button type="button" class="btn btn-outline btn-sm" id="fillFullUpiBtn">Fill Full → UPI</button>
+          <!-- Payment & Actions Card -->
+          <div class="bill-section-card">
+            <div class="bill-section-title">
+              <span>Discount &amp; Payment</span>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <button type="button" class="btn btn-outline btn-sm" id="fillFullCashBtn">Full Cash</button>
+                <button type="button" class="btn btn-outline btn-sm" id="fillFullUpiBtn">Full UPI</button>
+              </div>
             </div>
-            <div class="bill-pay-grid">
+            <div class="bill-pay-grid" style="grid-template-columns:repeat(6, minmax(0, 1fr))">
+              <div class="field"><label for="billOverallDisc">Bill Disc (₹)</label><input type="number" id="billOverallDisc" min="0" value="0" /></div>
               <div class="field"><label for="payCash">Cash (₹)</label><input type="number" id="payCash" min="0" value="0" /></div>
-              <div class="field"><label for="payUpi">UPI / GPay (₹)</label><input type="number" id="payUpi" min="0" value="0" /></div>
+              <div class="field"><label for="payUpi">UPI (₹)</label><input type="number" id="payUpi" min="0" value="0" /></div>
               <div class="field"><label for="payCard">Card (₹)</label><input type="number" id="payCard" min="0" value="0" /></div>
-              <div class="field"><label for="payBank">Bank / RTGS (₹)</label><input type="number" id="payBank" min="0" value="0" /></div>
-              <div class="field"><label for="payAdvance">Advance Adj. (₹)</label><input type="number" id="payAdvance" min="0" value="0" /></div>
+              <div class="field"><label for="payBank">Bank/RTGS (₹)</label><input type="number" id="payBank" min="0" value="0" /></div>
+              <div class="field"><label for="payAdvance">Advance (₹)</label><input type="number" id="payAdvance" min="0" value="0" /></div>
             </div>
-            <div id="billPayStatusLine" style="font-size:.82rem;margin-top:8px;font-weight:600"></div>
-          </div>
+            <div id="billPayStatusLine" style="font-size:.84rem;margin-top:10px;font-weight:600"></div>
 
-          <!-- Smart ERP Toggles -->
-          <div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;align-items:center;font-size:.84rem">
-            <label style="display:inline-flex;align-items:center;gap:6px"><input type="checkbox" id="billShowQr" checked /> Print <strong>Payment UPI QR</strong> on Bill</label>
-            <label style="display:inline-flex;align-items:center;gap:6px"><input type="checkbox" id="billMarkSold" checked /> Auto-mark picked stock items as <strong>SOLD</strong></label>
-            <label style="display:inline-flex;align-items:center;gap:6px"><input type="checkbox" id="billPostUdhaar" /> Auto-add pending balance to <strong>Udhaar Ledger</strong></label>
-            <input type="date" id="billUdhaarDue" aria-label="Udhaar due date" style="padding:5px 8px;border:1px solid var(--line);border-radius:6px;font-size:.8rem" />
-          </div>
+            <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;align-items:center;font-size:.8rem;color:var(--muted)">
+              <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="billAutoRound" checked /> Round Off ₹</label>
+              <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="billShowQr" checked /> Payment QR on Bill</label>
+              <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="billMarkSold" checked /> Auto-mark stock SOLD</label>
+              <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="billPostUdhaar" /> Add balance to Udhaar</label>
+              <input type="date" id="billUdhaarDue" aria-label="Udhaar due date" style="padding:4px 8px;border:1px solid var(--line);border-radius:6px;font-size:.78rem" />
+            </div>
 
-          <div id="billPanWarning" class="bill-pan-warn" hidden>⚠ IT Rule 114B: Bill is ₹2,00,000 or more — please enter Customer PAN Number before saving Tax Invoice!</div>
+            <div id="billPanWarning" class="bill-pan-warn" hidden>⚠ IT Rule 114B: Bill is ₹2,00,000+ — please enter Customer PAN Number before saving Tax Invoice!</div>
 
-          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
-            <button type="button" class="btn btn-gold" id="saveBillBtn">💾 Save Bill to Cloud</button>
-            <button type="button" class="btn btn-emerald" id="printBillBtn">🖨 Print A4 Invoice</button>
-            <button type="button" class="btn btn-outline" id="printThermalBtn">🧾 80mm Thermal Slip</button>
-            <button type="button" class="btn btn-wa" id="waBillShareBtn" style="padding:10px 18px;font-size:.74rem">WhatsApp Bill Summary</button>
+            <div class="bill-action-bar">
+              <button type="button" class="btn btn-gold" id="saveBillBtn">💾 Save Bill to Cloud</button>
+              <button type="button" class="btn btn-outline" id="printBillBtn">🖨 Print A4 Invoice</button>
+              <button type="button" class="btn btn-outline" id="printThermalBtn">🧾 80mm Slip</button>
+              <button type="button" class="btn btn-wa" id="waBillShareBtn" style="padding:10px 16px;font-size:.74rem">WhatsApp</button>
+            </div>
           </div>
         </div>
 
-        <!-- Day-End Cash Drawer Closing / Z-Report Card -->
+        <!-- VIEW 2: DAY-END CASH DRAWER CLOSING (Z-Report) — hidden unless selected or printing Z-report! -->
         <div class="panel-card" id="dayCloseCard" style="margin-bottom:20px;border-color:var(--gold)" hidden>
           <div class="panel-head" style="margin-bottom:8px">
             <div>
@@ -893,7 +865,7 @@
             </div>
             <div class="filters no-print">
               <input type="date" id="zcDate" aria-label="Z-Report date" />
-              <button type="button" class="btn btn-outline btn-sm" id="closeDayCloseBtn" style="color:var(--emerald);border-color:var(--line)">Hide ×</button>
+              <button type="button" class="btn btn-outline btn-sm" id="closeDayCloseBtn" style="color:var(--emerald);border-color:var(--line)">Close ×</button>
             </div>
           </div>
           <div class="form-grid-3 no-print" style="margin-bottom:10px">
@@ -910,48 +882,23 @@
           </div>
         </div>
 
-        <!-- Clean Printable Invoice Sheet (A4 or 80mm Thermal) -->
-        <div class="panel-card printable-bill" id="printableBill">
-          <div class="bill-head">
+        <!-- VIEW 3: SAVED BILLS REGISTER (Clean dedicated sub-view!) -->
+        <div class="panel-card no-print" id="billViewSaved" hidden>
+          <div class="panel-head" style="margin-bottom:12px">
             <div>
-              <h2 style="margin:0;line-height:1.1">Yamuna Prasad Krishna Kumar Jewellers</h2>
-              <p style="font-size:.78rem;color:var(--muted);margin-top:2px">Main Rd, opp. Punjab National Bank, Rajendra Nagar, Motihari, Bihar 845401 · Ph: +91 99392 12560</p>
-              <p style="font-size:.78rem;margin-top:2px" id="pbShopGst">GSTIN: — · State Code: 10 (Bihar)</p>
+              <h2 id="billTabSummaryTitle" style="font-size:1.55rem">Saved Bills Register</h2>
+              <p class="panel-sub" id="billTabSummarySub" style="margin-bottom:0">All bills saved with Staff ID stamp.</p>
             </div>
-            <div style="text-align:right">
-              <strong style="font-size:1.12rem;color:var(--emerald)" id="pbDocTitle">TAX INVOICE</strong>
-              <div style="font-size:.78rem;line-height:1.45" id="pbMeta"></div>
-            </div>
-          </div>
-          <div id="pbCustomer" class="bill-cust"></div>
-          <table class="bill-table">
-            <thead>
-              <tr><th>Description</th><th>HSN</th><th>Purity</th><th>HUID</th><th class="num">Gross</th><th class="num">Less</th><th class="num">Net (g)</th><th class="num">Rate</th><th class="num">Metal</th><th class="num">Making</th><th class="num">Stone/Fee</th><th class="num">Disc</th><th class="num">Taxable</th></tr>
-            </thead>
-            <tbody id="pbRows"></tbody>
-          </table>
-          <div id="pbExchangeBox"></div>
-          <div class="bill-bottom-grid">
-            <div class="bill-words-box" id="pbWordsAndPay"></div>
-            <div id="pbTotals" class="bill-totals"></div>
-          </div>
-          <div class="bill-sign">
-            <div><small>Customer Signature</small></div>
-            <div><small>For Yamuna Prasad Krishna Kumar Jewellers<br />Authorised Signatory</small></div>
-          </div>
-          <div class="bill-terms" id="pbTerms">Subject to Motihari jurisdiction. GST rates shown are configurable for Chartered Accountant (CA) verification.</div>
-        </div>
-
-        <div class="panel-card no-print" style="margin-top:20px">
-          <div class="panel-head">
-            <div>
-              <h2>Saved Bills Register</h2>
-              <p class="panel-sub" id="savedBillsSummary">All bills saved with Staff ID stamp. Click View/Print to reload any past bill.</p>
-            </div>
-            <div class="filters">
-              <input type="search" id="billSearch" placeholder="Search invoice no, customer, staff..." />
+            <div class="period-pills" id="billPeriodPills">
+              <button type="button" class="b-pill active" data-bp="all">All Time</button>
+              <button type="button" class="b-pill" data-bp="today">Today</button>
+              <button type="button" class="b-pill" data-bp="month">This Month</button>
+              <select id="billStaffFilter" class="priv-only" aria-label="Filter billing summary by staff" style="padding:5px 10px;border:1px solid var(--line);border-radius:999px;background:var(--paper);font-size:.74rem"><option value="">All Staff</option></select>
+              <input type="search" id="billSearch" placeholder="Search bill, name, staff..." style="padding:6px 10px;border:1px solid var(--line);border-radius:999px;font-size:.76rem" />
             </div>
           </div>
+          <div id="btStaffBreakdownBar" class="bill-summary-chips" style="margin-bottom:10px"></div>
+          <p class="panel-sub" id="savedBillsSummary" style="margin-bottom:8px"></p>
           <div class="table-wrap">
             <table class="data-table">
               <thead><tr><th>Invoice / Type</th><th>Date &amp; Time (IST)</th><th>Customer</th><th>Billed By (Staff)</th><th>Items Added / Wt</th><th>Taxable + GST</th><th>Grand Total</th><th>Paid / Balance</th><th>Actions</th></tr></thead>
@@ -960,6 +907,44 @@
           </div>
           <p class="empty-msg" id="savedBillsEmpty" hidden>No saved invoices yet.</p>
         </div>
+
+        <!-- CLEAN INVOICE PREVIEW (Collapsible on screen, ALWAYS prints ALONE on 1 spotless A4/80mm page!) -->
+        <details class="bill-preview-wrap" id="billPreviewDetails">
+          <summary><span>👁 Preview Customer Invoice (A4 / Print Ready)</span><span style="font-size:.74rem;font-weight:500;color:var(--muted)">Click to expand / collapse</span></summary>
+          <div class="printable-bill" id="printableBill">
+            <div class="bill-head">
+              <div class="bill-head-brand">
+                <div class="bill-head-crest">YP</div>
+                <div>
+                  <h2>Yamuna Prasad Krishna Kumar Jewellers</h2>
+                  <p style="font-size:.75rem;color:#5c554c;margin-top:2px">Main Rd, opp. Punjab National Bank, Rajendra Nagar, Motihari, Bihar 845401 · Ph: +91 99392 12560</p>
+                  <p style="font-size:.75rem;margin-top:2px;font-weight:600" id="pbShopGst">State Code: 10 (Bihar)</p>
+                </div>
+              </div>
+              <div style="text-align:right;white-space:nowrap">
+                <strong style="font-size:1.08rem;color:var(--emerald);letter-spacing:.04em" id="pbDocTitle">TAX INVOICE</strong>
+                <div style="font-size:.75rem;line-height:1.45" id="pbMeta"></div>
+              </div>
+            </div>
+            <div id="pbCustomer" class="bill-cust"></div>
+            <table class="bill-table">
+              <thead>
+                <tr><th>Description</th><th>HSN</th><th>Purity</th><th>HUID</th><th class="num">Gross</th><th class="num">Less</th><th class="num">Net (g)</th><th class="num">Rate</th><th class="num">Metal</th><th class="num">Making</th><th class="num">Stone/Fee</th><th class="num">Disc</th><th class="num">Taxable</th></tr>
+              </thead>
+              <tbody id="pbRows"></tbody>
+            </table>
+            <div id="pbExchangeBox"></div>
+            <div class="bill-bottom-grid">
+              <div class="bill-words-box" id="pbWordsAndPay"></div>
+              <div id="pbTotals" class="bill-totals"></div>
+            </div>
+            <div class="bill-sign">
+              <div><small>Customer Signature</small></div>
+              <div><small>For Yamuna Prasad Krishna Kumar Jewellers<br />Authorised Signatory</small></div>
+            </div>
+            <div class="bill-terms" id="pbTerms">Terms: Goods once sold can be exchanged as per showroom policy with original bill &amp; HUID intact. Subject to Motihari jurisdiction.</div>
+          </div>
+        </details>
       </section>
 
       <!-- TAB 7: SETTINGS & STAFF -->

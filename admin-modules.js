@@ -1138,7 +1138,7 @@
     const admin = ctx().state.admin || {};
     const docTitles = { tax_invoice: 'TAX INVOICE', estimate: 'ESTIMATE / QUOTATION', advance: 'ADVANCE RECEIPT' };
     if ($('pbDocTitle')) $('pbDocTitle').textContent = docTitles[calc.billType] || 'TAX INVOICE';
-    if ($('pbShopGst')) $('pbShopGst').textContent = `GSTIN: ${s.gstin || 'Unregistered / Editable'} · State Code: ${s.shopStateCode || '10'} (Bihar)`;
+    if ($('pbShopGst')) $('pbShopGst').textContent = s.gstin ? `GSTIN: ${s.gstin} · State Code: ${s.shopStateCode || '10'} (Bihar)` : `State Code: ${s.shopStateCode || '10'} (Bihar)`;
     if ($('pbMeta')) $('pbMeta').innerHTML = `No: <strong>${esc($('billNo')?.value)}</strong><br>Date: ${esc($('billDate')?.value)}<br>Supply: ${esc(calc.placeOfSupply)}<br>Billed By: <strong>${esc($('billSalesperson')?.value.trim() || admin.staffId || admin.fullName || 'Staff')}</strong>`;
     if ($('pbCustomer')) $('pbCustomer').innerHTML = `
       <div><strong>Bill To:</strong> ${esc($('billCustName')?.value || 'Walk-in Customer')} ${$('billCustPhone')?.value ? `· ${esc($('billCustPhone').value)}` : ''}<br>${esc($('billCustAddr')?.value || '')}</div>
@@ -1219,7 +1219,7 @@
       `;
     }
     if ($('pbTerms')) {
-      $('pbTerms').textContent = s.billTerms || 'Terms: Goods once sold can be exchanged as per showroom policy with original bill & HUID intact. GST rates are CA-configurable. Subject to Motihari jurisdiction.';
+      $('pbTerms').textContent = s.billTerms || 'Terms: Goods once sold can be exchanged as per showroom policy with original bill & HUID intact. Subject to Motihari jurisdiction.';
     }
 
     // Role-Aware Billing Summary Card + Saved Bills Register (in Billing tab)
@@ -1266,15 +1266,15 @@
         ? 'Total bills cut by all staff & showroom total sales. Select any staff or period below.'
         : 'Aapne jitne bills kate hain aur total kitne ki sale ki hai — sirf aapke bills yahan dikhte hain (RLS secured).';
     }
-    if ($('btKpiTodayLbl')) $('btKpiTodayLbl').textContent = priv ? "Today's Total Sales" : "My Today's Sales";
+    if ($('btKpiTodayLbl')) $('btKpiTodayLbl').textContent = priv ? 'Today' : 'My Today';
     if ($('btKpiTodayVal')) $('btKpiTodayVal').textContent = inr(todayAmt);
-    if ($('btKpiTodayCnt')) $('btKpiTodayCnt').textContent = `${todayScoped.length} bill${todayScoped.length === 1 ? '' : 's'} cut today`;
-    const pLbl = billPeriod === 'today' ? 'Today' : billPeriod === 'month' ? 'This Month' : 'All Time';
-    if ($('btKpiTotalLbl')) $('btKpiTotalLbl').textContent = priv ? `Total Sales (${pLbl})` : `My Total Sales (${pLbl})`;
+    if ($('btKpiTodayCnt')) $('btKpiTodayCnt').textContent = `(${todayScoped.length})`;
+    const pLbl = billPeriod === 'today' ? 'Today' : billPeriod === 'month' ? 'Month' : 'Total';
+    if ($('btKpiTotalLbl')) $('btKpiTotalLbl').textContent = priv ? pLbl : `My ${pLbl}`;
     if ($('btKpiTotalVal')) $('btKpiTotalVal').textContent = inr(totalAmt);
-    if ($('btKpiTotalCnt')) $('btKpiTotalCnt').textContent = `${periodRows.length} bill${periodRows.length === 1 ? '' : 's'} · ${totalNetWt.toFixed(2)} g net wt`;
+    if ($('btKpiTotalCnt')) $('btKpiTotalCnt').textContent = `(${periodRows.length} · ${totalNetWt.toFixed(1)}g)`;
     if ($('btKpiCollectedVal')) $('btKpiCollectedVal').textContent = inr(totalPaidAmt);
-    if ($('btKpiPendingVal')) $('btKpiPendingVal').textContent = `Pending / Udhaar: ${inr(totalBalAmt)}`;
+    if ($('btKpiPendingVal')) $('btKpiPendingVal').textContent = `Due: ${inr(totalBalAmt)}`;
 
     if ($('btStaffBreakdownBar')) {
       if (priv) {
@@ -1388,9 +1388,11 @@
     if (!Object.values(sp).some((v) => Number(v) > 0) && Number(inv.amount_paid) > 0) {
       $('payCash').value = Number(inv.amount_paid);
     }
-    // Jump to Billing tab & scroll to printable bill
+    // Jump to Billing tab → New Bill view & expand Invoice Preview
     document.querySelector('[data-tab="billing"]')?.click();
+    switchBillingSubView('new');
     renderBill();
+    if ($('billPreviewDetails')) $('billPreviewDetails').open = true;
     $('printableBill')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     ctx().toast(`Loaded bill ${inv.invoice_no} — ready to view or print!`);
   }
@@ -1836,13 +1838,19 @@
     });
 
     $('printBillBtn')?.addEventListener('click', () => {
+      document.body.classList.remove('printing-zreport');
       $('printableBill')?.classList.remove('bill-thermal');
-      window.print();
+      if ($('billPreviewDetails')) $('billPreviewDetails').open = true;
+      setTimeout(() => window.print(), 60);
     });
     $('printThermalBtn')?.addEventListener('click', () => {
+      document.body.classList.remove('printing-zreport');
       $('printableBill')?.classList.add('bill-thermal');
-      window.print();
-      setTimeout(() => $('printableBill')?.classList.remove('bill-thermal'), 1200);
+      if ($('billPreviewDetails')) $('billPreviewDetails').open = true;
+      setTimeout(() => {
+        window.print();
+        setTimeout(() => $('printableBill')?.classList.remove('bill-thermal'), 1200);
+      }, 60);
     });
     $('waBillShareBtn')?.addEventListener('click', () => {
       const c = computeBill();
@@ -2137,17 +2145,22 @@
       }
     }
 
-    $('toggleDayCloseBtn')?.addEventListener('click', () => {
-      const card = $('dayCloseCard');
-      if (!card) return;
-      card.hidden = !card.hidden;
-      if (!card.hidden) {
-        if (!$('zcDate').value) $('zcDate').value = istDateOf(Date.now());
+    function switchBillingSubView(view) {
+      document.querySelectorAll('.bill-subtab').forEach((b) => b.classList.toggle('active', b.dataset.bview === view));
+      if ($('billViewNew')) $('billViewNew').hidden = view !== 'new';
+      if ($('billViewSaved')) $('billViewSaved').hidden = view !== 'saved';
+      if ($('dayCloseCard')) $('dayCloseCard').hidden = view !== 'dayclose';
+      if ($('billPreviewDetails')) $('billPreviewDetails').hidden = view !== 'new';
+      if (view === 'dayclose') {
+        if ($('zcDate') && !$('zcDate').value) $('zcDate').value = istDateOf(Date.now());
         renderZReport();
-        card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
+      if (view === 'saved') updateBillComputedUI();
+    }
+    document.querySelectorAll('.bill-subtab').forEach((btn) => {
+      btn.addEventListener('click', () => switchBillingSubView(btn.dataset.bview || 'new'));
     });
-    $('closeDayCloseBtn')?.addEventListener('click', () => { if ($('dayCloseCard')) $('dayCloseCard').hidden = true; });
+    $('closeDayCloseBtn')?.addEventListener('click', () => switchBillingSubView('new'));
     ['zcDate', 'zcOpening', 'zcExpense', 'zcActual', 'zcNote'].forEach((id) => {
       $(id)?.addEventListener('input', renderZReport);
       $(id)?.addEventListener('change', renderZReport);
