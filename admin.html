@@ -813,8 +813,14 @@
           </div>
         </div>
 
-        <!-- VIEW 1: NEW BILL WORKSPACE (Clean & Calm!) -->
+        <!-- VIEW 1: NEW BILL WORKSPACE (2-Column: Form + Sticky Recent Bills Sidebar!) -->
         <div id="billViewNew" class="no-print">
+          <div id="editingBillBanner" class="edit-bill-banner" hidden>
+            <span id="editingBillText">✎ Editing Bill</span>
+            <button type="button" class="btn btn-outline btn-sm" id="cancelEditBillBtn" style="color:#5D4200;border-color:rgba(179,138,55,.6)">Cancel Edit</button>
+          </div>
+          <div class="bill-pos-grid">
+            <div class="bill-pos-main">
           <div class="bill-section-card">
             <div class="bill-section-title">
               <span>New Bill / Estimate</span>
@@ -941,6 +947,18 @@
               <button type="button" class="btn btn-outline" id="printThermalBtn">🧾 80mm Slip</button>
               <button type="button" class="btn btn-wa" id="waBillShareBtn" style="padding:10px 16px;font-size:.74rem">WhatsApp</button>
             </div>
+          </div>
+            </div>
+
+            <!-- Sticky Recent Bills Sidebar (Quick Edit / Reprint!) -->
+            <aside class="bill-recent-sidebar" aria-label="Recent bills">
+              <div class="brs-head">
+                <h3>Recent Bills</h3>
+                <span class="stat-chip" id="recentBillsCount" style="font-size:.68rem">0</span>
+              </div>
+              <div id="recentBillsList" class="brs-list"></div>
+              <button type="button" class="btn btn-outline btn-sm" id="brsViewAllBtn" style="width:100%;margin-top:10px;color:var(--emerald);border-color:var(--line)">Open Saved Bills →</button>
+            </aside>
           </div>
         </div>
 

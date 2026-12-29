@@ -32,6 +32,7 @@
   let kbFilter = 'all';
   let selectedKhataId = '';
   let isViewingSavedBill = false;
+  let editingInvoiceId = '';
   let billNoManualEdit = false;
   let isSavingBill = false;
   let savedBillLocked = false;
@@ -39,6 +40,7 @@
   let lastSavedBillAt = 0;
   let lastAddBtnAt = 0;
   let ledgerPayBusy = false;
+  let activeAfterPrintHandler = null;
 
   function canRunAddAction() {
     const now = Date.now();
@@ -47,7 +49,81 @@
     return true;
   }
 
+  function formatShortIstTime(ts) {
+    if (!ts) return '';
+    try {
+      const d = new Date(ts);
+      const t = d.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true });
+      if (istDateOf(ts) === istDateOf(Date.now())) return `Today · ${t}`;
+      const dm = d.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short' });
+      return `${dm} · ${t}`;
+    } catch { return String(ts).slice(0, 10); }
+  }
+
+  function getScopedInvoices() {
+    const allInvoices = Array.isArray(ctx().state.invoices) ? ctx().state.invoices : [];
+    const priv = Boolean(ctx().state.privileged);
+    const curUser = ctx().state.admin || {};
+    return priv
+      ? allInvoices
+      : allInvoices.filter((b) =>
+          (b.billed_by_user_id && b.billed_by_user_id === curUser.userId) ||
+          (b.billed_by_staff_id && b.billed_by_staff_id === curUser.staffId) ||
+          (b.billed_by_email && b.billed_by_email === curUser.email)
+        );
+  }
+
+  function renderRecentBillsSidebar(scopedInvoices = null) {
+    const listEl = $('recentBillsList');
+    if (!listEl) return;
+    const rows = Array.isArray(scopedInvoices) ? scopedInvoices : getScopedInvoices();
+    if ($('recentBillsCount')) $('recentBillsCount').textContent = String(rows.length);
+    const recent = rows.slice(0, 8);
+    if (!recent.length) {
+      listEl.innerHTML = `<p style="font-size:.78rem;color:var(--muted);margin:6px 0;line-height:1.45">No bills yet. Save your first bill and it will appear right here for quick edit &amp; reprint.</p>`;
+      return;
+    }
+    listEl.innerHTML = recent.map((b) => {
+      const cnt = Array.isArray(b.items) ? b.items.length : 0;
+      const bal = Number(b.balance_due || 0);
+      const isEd = editingInvoiceId && editingInvoiceId === b.id;
+      const statusHtml = bal > 0
+        ? `<span style="color:#b42318;font-weight:700">Due ${inr(bal)}</span>`
+        : `<span style="color:#047857;font-weight:700">Paid</span>`;
+      const dtLbl = formatShortIstTime(b.created_at || b.invoice_date);
+      return `
+        <div class="brs-item${isEd ? ' editing' : ''}">
+          <div class="brs-item-top">
+            <strong>${esc(b.customer_name || 'Walk-in')}</strong>
+            <span class="brs-amt">${inr(b.grand_total)}</span>
+          </div>
+          <div class="brs-meta">${esc(b.invoice_no)} · ${cnt} pc · ${esc(dtLbl)}<br>${statusHtml}${b.billed_by_staff_id ? ` · ${esc(b.billed_by_staff_id)}` : ''}</div>
+          <div class="brs-actions">
+            <button type="button" data-brs-edit="${esc(b.id)}">${isEd ? '✎ Editing' : '✎ Edit'}</button>
+            <button type="button" data-brs-print="${esc(b.id)}" style="flex:0 0 42px" title="View &amp; Print">🖨</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function updateEditBanner() {
+    const banner = $('editingBillBanner');
+    const txt = $('editingBillText');
+    if (!banner || !txt) return;
+    if (!editingInvoiceId) {
+      banner.hidden = true;
+      return;
+    }
+    const inv = (ctx().state.invoices || []).find((x) => x.id === editingInvoiceId);
+    banner.hidden = false;
+    txt.textContent = inv
+      ? `✎ Editing ${inv.invoice_no} (${inv.customer_name}) — Saving will update this bill in place (no duplicate)`
+      : `✎ Editing Bill — Saving will update in place (no duplicate)`;
+  }
+
   function unlockSaveBillBtn() {
+    if (editingInvoiceId) return;
     if (!savedBillLocked || isViewingSavedBill) return;
     savedBillLocked = false;
     const btn = $('saveBillBtn');
@@ -1359,16 +1435,15 @@
     }
 
     // Role-Aware Billing Summary Card + Saved Bills Register (in Billing tab)
-    const allInvoices = Array.isArray(ctx().state.invoices) ? ctx().state.invoices : [];
     const priv = Boolean(ctx().state.privileged);
     const curUser = ctx().state.admin || {};
     const todayIst = istDateOf(Date.now());
     const monthPrefix = todayIst.slice(0, 7);
 
     // Extra defence-in-depth alongside Postgres RLS: staff sees only own bills
-    const scopedInvoices = priv
-      ? allInvoices
-      : allInvoices.filter((b) => (b.billed_by_user_id && b.billed_by_user_id === curUser.userId) || (b.billed_by_staff_id && b.billed_by_staff_id === curUser.staffId) || (b.billed_by_email && b.billed_by_email === curUser.email));
+    const scopedInvoices = getScopedInvoices();
+    renderRecentBillsSidebar(scopedInvoices);
+    updateEditBanner();
 
     if ($('billStaffFilter') && priv) {
       const curSf = $('billStaffFilter').value;
@@ -1477,15 +1552,23 @@
     }
   }
 
-  function loadBillIntoBuilder(inv) {
+  function loadBillIntoBuilder(inv, forEdit = false) {
     if (!inv) return;
+    if (activeAfterPrintHandler) {
+      window.removeEventListener('afterprint', activeAfterPrintHandler);
+      activeAfterPrintHandler = null;
+    }
+    editingInvoiceId = forEdit ? (inv.id || '') : '';
     isViewingSavedBill = true;
     billNoManualEdit = true;
-    savedBillLocked = true;
+    savedBillLocked = !forEdit;
+    if ($('billNo')) $('billNo').readOnly = forEdit;
     const sBtn = $('saveBillBtn');
     if (sBtn) {
-      sBtn.disabled = true;
-      sBtn.textContent = `✓ Viewing Saved (${inv.invoice_no || 'Bill'})`;
+      sBtn.disabled = !forEdit;
+      sBtn.textContent = forEdit
+        ? `💾 Update Bill (${inv.invoice_no || 'Bill'})`
+        : `✓ Viewing Saved (${inv.invoice_no || 'Bill'})`;
     }
     $('billType').value = inv.bill_type || 'tax_invoice';
     $('billNo').value = inv.invoice_no || '';
@@ -1500,6 +1583,7 @@
     if ($('billOverallDisc')) $('billOverallDisc').value = Number(inv.discount_amount) || 0;
     if ($('billNote')) $('billNote').value = inv.note || '';
     billRows = (Array.isArray(inv.items) && inv.items.length ? inv.items : []).map((it) => ({
+      _touched: true,
       stockId: it.stockId || '',
       stockCode: it.stockCode || '',
       desc: it.desc || 'Jewellery',
@@ -1530,33 +1614,51 @@
     if (!Object.values(sp).some((v) => Number(v) > 0) && Number(inv.amount_paid) > 0) {
       $('payCash').value = Number(inv.amount_paid);
     }
-    // Jump to Billing tab → New Bill view & expand Invoice Preview
+    // Jump to Billing tab → New Bill view
     document.querySelector('[data-tab="billing"]')?.click();
     switchBillingSubView('new');
     renderBill();
-    if ($('billPreviewDetails')) $('billPreviewDetails').open = true;
-    $('printableBill')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    ctx().toast(`Loaded bill ${inv.invoice_no} — ready to view or print!`);
+    if (forEdit) {
+      $('editingBillBanner')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      $('billCustName')?.focus();
+      ctx().toast(`✎ Editing ${inv.invoice_no} — changes will update this bill in place (no duplicate)!`);
+    } else {
+      if ($('billPreviewDetails')) $('billPreviewDetails').open = true;
+      $('printableBill')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      ctx().toast(`Loaded bill ${inv.invoice_no} — ready to view or print!`);
+    }
   }
 
-  function resetBlankBill() {
+  function resetBlankBill(silent = false) {
+    if (activeAfterPrintHandler) {
+      window.removeEventListener('afterprint', activeAfterPrintHandler);
+      activeAfterPrintHandler = null;
+    }
+    editingInvoiceId = '';
     isViewingSavedBill = false;
     billNoManualEdit = false;
     savedBillLocked = false;
+    if ($('billNo')) $('billNo').readOnly = false;
+    if ($('editingBillBanner')) $('editingBillBanner').hidden = true;
     const sBtn = $('saveBillBtn');
     if (sBtn) {
       sBtn.disabled = false;
       sBtn.textContent = '💾 Save Bill to Cloud';
     }
     const t = $('billType')?.value || 'tax_invoice';
-    $('billNo').value = nextInvoiceNumber(t);
-    $('billDate').value = todayStr();
-    ['billCustName', 'billCustPhone', 'billCustAddr', 'billCustGstin', 'billCustPan', 'billNote'].forEach((id) => { if ($(id)) $(id).value = ''; });
+    if ($('billNo')) $('billNo').value = nextInvoiceNumber(t);
+    if ($('billDate')) $('billDate').value = todayStr();
+    ['billCustName', 'billCustPhone', 'billCustAddr', 'billCustGstin', 'billCustPan', 'billNote', 'billUdhaarDue'].forEach((id) => { if ($(id)) $(id).value = ''; });
     ['payCash', 'payUpi', 'payCard', 'payBank', 'payAdvance', 'billOverallDisc'].forEach((id) => { if ($(id)) $(id).value = 0; });
+    if ($('billPostUdhaar')) $('billPostUdhaar').checked = false;
+    if ($('custLookupBadge')) $('custLookupBadge').hidden = true;
     billRows = [];
     exRows = [];
-    addBillRow();
-    ctx().toast('Ready for a new bill!');
+    addBillRow(null, false);
+    if (!silent) {
+      $('billCustName')?.focus();
+      ctx().toast('Ready for a new bill!');
+    }
   }
 
   /* -------------------------------------------------------------------------
@@ -1913,7 +2015,22 @@
       unlockSaveBillBtn();
       addBillRow();
     });
-    $('newBlankBillBtn')?.addEventListener('click', resetBlankBill);
+    $('newBlankBillBtn')?.addEventListener('click', () => resetBlankBill(false));
+    $('cancelEditBillBtn')?.addEventListener('click', () => resetBlankBill(false));
+    $('brsViewAllBtn')?.addEventListener('click', () => switchBillingSubView('saved'));
+    $('recentBillsList')?.addEventListener('click', (e) => {
+      const ed = e.target.closest('[data-brs-edit]');
+      if (ed) {
+        const inv = (ctx().state.invoices || []).find((x) => x.id === ed.dataset.brsEdit);
+        loadBillIntoBuilder(inv, true);
+        return;
+      }
+      const pr = e.target.closest('[data-brs-print]');
+      if (pr) {
+        const inv = (ctx().state.invoices || []).find((x) => x.id === pr.dataset.brsPrint);
+        loadBillIntoBuilder(inv, false);
+      }
+    });
     $('addFromStockBtn')?.addEventListener('click', () => {
       if (!canRunAddAction()) return;
       const id = $('billStockPick')?.value;
@@ -2063,6 +2180,7 @@
 
     $('billNo')?.addEventListener('input', () => { billNoManualEdit = true; updateBillComputedUI(); });
     $('billType')?.addEventListener('change', () => {
+      if (editingInvoiceId) { updateBillComputedUI(); return; }
       isViewingSavedBill = false;
       billNoManualEdit = false;
       $('billNo').value = nextInvoiceNumber($('billType').value);
@@ -2100,9 +2218,10 @@
     });
 
     // Single shared auto-save engine: GUARANTEES every bill saves to cloud EXACTLY ONCE
-    // across Save Bill, Print A4, 80mm Slip, and WhatsApp buttons!
+    // and supports in-place PATCH updates when editing from Recent Bills (zero duplicate!)
     async function ensureBillSavedOnce(trigger = 'manual') {
-      if (savedBillLocked) return { ok: true, alreadySaved: true };
+      const isEditMode = Boolean(editingInvoiceId);
+      if (savedBillLocked && !isEditMode) return { ok: true, alreadySaved: true, updated: false };
       if (isSavingBill) {
         ctx().toast('Saving bill to cloud... please wait a second.', true);
         return { ok: false };
@@ -2120,29 +2239,34 @@
         return { ok: false };
       }
       const curInvNo = $('billNo').value.trim();
-      if (curInvNo && (ctx().state.invoices || []).some((x) => x.invoice_no === curInvNo)) {
-        savedBillLocked = true;
-        isViewingSavedBill = true;
-        const btn = $('saveBillBtn');
-        if (btn) { btn.disabled = true; btn.textContent = `✓ Saved (${curInvNo})`; }
-        return { ok: true, alreadySaved: true };
-      }
-      const fp = billFingerprint(calc);
-      if (fp === lastSavedBillFingerprint && Date.now() - lastSavedBillAt < 300000) {
-        savedBillLocked = true;
-        isViewingSavedBill = true;
-        ctx().toast('Ye bill pehle hi cloud mein save ho chuka hai (duplicate blocked)!', true);
-        return { ok: true, alreadySaved: true };
+      if (!isEditMode) {
+        if (curInvNo && (ctx().state.invoices || []).some((x) => x.invoice_no === curInvNo)) {
+          savedBillLocked = true;
+          isViewingSavedBill = true;
+          const btn = $('saveBillBtn');
+          if (btn) { btn.disabled = true; btn.textContent = `✓ Saved (${curInvNo})`; }
+          return { ok: true, alreadySaved: true, updated: false };
+        }
+        const fp = billFingerprint(calc);
+        if (fp === lastSavedBillFingerprint && Date.now() - lastSavedBillAt < 300000) {
+          savedBillLocked = true;
+          isViewingSavedBill = true;
+          ctx().toast('Ye bill pehle hi cloud mein save ho chuka hai (duplicate blocked)!', true);
+          return { ok: true, alreadySaved: true, updated: false };
+        }
       }
 
       isSavingBill = true;
-      const markStockIds = $('billMarkSold')?.checked ? calc.lines.map((l) => l.stockId).filter(Boolean) : [];
+      const markStockIds = !isEditMode && $('billMarkSold')?.checked ? calc.lines.map((l) => l.stockId).filter(Boolean) : [];
       const btn = $('saveBillBtn');
-      const orig = '💾 Save Bill to Cloud';
-      if (btn) { btn.disabled = true; btn.textContent = 'Saving to Cloud...'; }
+      const orig = isEditMode ? `💾 Update Bill (${curInvNo})` : '💾 Save Bill to Cloud';
+      if (btn) { btn.disabled = true; btn.textContent = isEditMode ? 'Updating Bill...' : 'Saving to Cloud...'; }
       try {
-        const res = await ctx().api('/api/admin/invoices', {
-          method: 'POST',
+        const endpoint = isEditMode
+          ? `/api/admin/invoices/${encodeURIComponent(editingInvoiceId)}`
+          : '/api/admin/invoices';
+        const res = await ctx().api(endpoint, {
+          method: isEditMode ? 'PATCH' : 'POST',
           body: JSON.stringify({
             billType: calc.billType,
             invoiceNo: curInvNo,
@@ -2179,14 +2303,16 @@
             note: $('billNote')?.value.trim() || '',
             termsText: ctx().state.settings?.billTerms || '',
             markStockIds,
-            postUdhaar: Boolean($('billPostUdhaar')?.checked),
+            postUdhaar: !isEditMode && Boolean($('billPostUdhaar')?.checked),
             udhaarDueDate: $('billUdhaarDue')?.value || null
           })
         });
         const savedNo = res.invoice?.invoice_no || curInvNo;
         if (savedNo && $('billNo')) $('billNo').value = savedNo;
-        lastSavedBillFingerprint = fp;
-        lastSavedBillAt = Date.now();
+        if (!isEditMode) {
+          lastSavedBillFingerprint = billFingerprint(calc);
+          lastSavedBillAt = Date.now();
+        }
         savedBillLocked = true;
         isViewingSavedBill = true;
         await ctx().loadOverview();
@@ -2194,10 +2320,10 @@
         const extra = [];
         if (res.stockMarkedSold?.length) extra.push(`${res.stockMarkedSold.length} stock SOLD`);
         if (res.linkedLedgerId) extra.push('Udhaar added');
-        if (btn) { btn.disabled = true; btn.textContent = `✓ Auto-Saved (${savedNo})`; }
-        const prefix = trigger === 'manual' ? 'saved' : 'auto-saved';
-        ctx().toast(`✓ Bill ${savedNo} ${prefix} to cloud (sirf 1 baar)!${extra.length ? ' · ' + extra.join(' · ') : ''}`);
-        return { ok: true, alreadySaved: false, invoiceNo: savedNo };
+        if (btn) { btn.disabled = true; btn.textContent = isEditMode ? `✓ Updated (${savedNo})` : `✓ Auto-Saved (${savedNo})`; }
+        const msgAction = isEditMode ? 'updated (no duplicate!)' : (trigger === 'manual' ? 'saved & form reset for next bill!' : 'auto-saved (sirf 1 baar)!');
+        ctx().toast(`✓ Bill ${savedNo} ${msgAction}${extra.length ? ' · ' + extra.join(' · ') : ''}`);
+        return { ok: true, alreadySaved: false, updated: isEditMode, invoiceNo: savedNo };
       } catch (err) {
         if (btn) { btn.disabled = false; btn.textContent = orig; }
         ctx().toast(err.message, true);
@@ -2207,47 +2333,61 @@
       }
     }
 
+    function printAndAutoReset(isThermal, shouldReset) {
+      if (activeAfterPrintHandler) {
+        window.removeEventListener('afterprint', activeAfterPrintHandler);
+        activeAfterPrintHandler = null;
+      }
+      document.body.classList.remove('printing-zreport', 'printing-statement');
+      if (isThermal) $('printableBill')?.classList.add('bill-thermal');
+      else $('printableBill')?.classList.remove('bill-thermal');
+      if ($('billPreviewDetails')) $('billPreviewDetails').open = true;
+
+      activeAfterPrintHandler = () => {
+        activeAfterPrintHandler = null;
+        if (isThermal) $('printableBill')?.classList.remove('bill-thermal');
+        if (shouldReset) resetBlankBill(true);
+      };
+      window.addEventListener('afterprint', activeAfterPrintHandler, { once: true });
+      setTimeout(() => window.print(), 80);
+    }
+
     $('printBillBtn')?.addEventListener('click', async () => {
       const sv = await ensureBillSavedOnce('print');
       if (!sv.ok) return;
-      document.body.classList.remove('printing-zreport');
-      $('printableBill')?.classList.remove('bill-thermal');
-      if ($('billPreviewDetails')) $('billPreviewDetails').open = true;
-      setTimeout(() => window.print(), 80);
+      printAndAutoReset(false, !sv.alreadySaved);
     });
     $('printThermalBtn')?.addEventListener('click', async () => {
       const sv = await ensureBillSavedOnce('thermal');
       if (!sv.ok) return;
-      document.body.classList.remove('printing-zreport');
-      $('printableBill')?.classList.add('bill-thermal');
-      if ($('billPreviewDetails')) $('billPreviewDetails').open = true;
-      setTimeout(() => {
-        window.print();
-        setTimeout(() => $('printableBill')?.classList.remove('bill-thermal'), 1200);
-      }, 80);
+      printAndAutoReset(true, !sv.alreadySaved);
     });
     $('waBillShareBtn')?.addEventListener('click', async () => {
       const ph = $('billCustPhone')?.value || '';
       if (!digits(ph)) { ctx().toast('Enter customer 10-digit mobile number to send on WhatsApp.', true); return; }
-      const sv = await ensureBillSavedOnce('whatsapp');
-      if (!sv.ok) return;
       const c = computeBill();
       const nm = $('billCustName')?.value || 'Valued Customer';
+      const sv = await ensureBillSavedOnce('whatsapp');
+      if (!sv.ok) return;
+      const finalNo = sv.invoiceNo || $('billNo').value;
+      const finalDate = $('billDate').value;
       const msg = `Namaste ${nm} ji! Yamuna Prasad Krishna Kumar Jewellers (Motihari)\n` +
-        `Bill No: ${$('billNo').value} (${$('billDate').value})\n` +
+        `Bill No: ${finalNo} (${finalDate})\n` +
         `Items: ${c.lines.length} | Net Wt: ${c.netSum.toFixed(2)} g\n` +
         `Taxable: ${inr(c.taxableTotal)} | GST: ${inr(c.gstTotal)}\n` +
         (c.exCredit > 0 ? `Old Exchange: −${inr(c.exCredit)}\n` : '') +
         `Grand Total: ${inr(c.grandTotal)}\nPaid: ${inr(c.paid)} | Balance: ${inr(c.balanceDue)}\nDhanyawad!`;
       window.open(waLink(ph, msg), '_blank', 'noopener');
+      if (!sv.alreadySaved) resetBlankBill(true);
     });
 
     $('saveBillBtn')?.addEventListener('click', async () => {
-      if (savedBillLocked) {
+      if (savedBillLocked && !editingInvoiceId) {
         ctx().toast('Ye bill pehle hi cloud mein saved hai! Naye bill ke liye "+ New Blank Bill" dabayein.', true);
         return;
       }
-      await ensureBillSavedOnce('manual');
+      const sv = await ensureBillSavedOnce('manual');
+      if (sv.ok && !sv.alreadySaved) resetBlankBill(true);
     });
 
     ['ownBillFrom', 'ownBillTo', 'ownBillStaffFilter', 'ownBillTypeFilter'].forEach((id) => {
