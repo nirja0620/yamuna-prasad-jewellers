@@ -244,6 +244,14 @@
 
   const DEFAULT_CAMPAIGN_SLIDES = [
     {
+      eyebrow: 'New Year 2027 Celebration · Motihari',
+      title: 'HAPPY NEW YEAR 2027\nGRAND GOLD EDIT',
+      sub: 'Welcome 2027 with BIS 916 hallmarked bridal sets, fresh designs & special New Year making-charge privilege at our Rajendra Nagar showroom.',
+      ctaText: 'Explore 2027 Offers',
+      ctaCat: 'promo',
+      img: 'assets/images/new-year-2027-banner.jpg'
+    },
+    {
       eyebrow: 'Handpicked for the Wedding Season',
       title: 'ROYAL 22K BRIDAL\nSIGNATURE EDIT',
       sub: 'Timeless Rani Haars, sculpted temple kadas & heirloom polki suites — crafted for unforgettable moments in Motihari.',
@@ -258,14 +266,6 @@
       ctaText: 'Explore Diamonds',
       ctaCat: 'diamond',
       img: 'assets/images/cat-halo-ring.jpg'
-    },
-    {
-      eyebrow: 'Curated Showroom Privilege',
-      title: 'FESTIVE GOLD &\nNEW ARRIVALS 2026',
-      sub: 'Discover fresh showroom launches alongside selected ready-to-wear pieces with special making-charge privilege.',
-      ctaText: 'View Gold Edit',
-      ctaCat: 'gold',
-      img: 'assets/images/editorial-gold-drape.jpg'
     }
   ];
 

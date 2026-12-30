@@ -2628,6 +2628,16 @@
         (note ? `\nNote: ${note}` : '');
       window.open(waLink(ownerWa, msg), '_blank', 'noopener');
     });
+    $('refreshAdminLiveBtn')?.addEventListener('click', () => fetchAdminLiveRates(true));
+    $('applyLiveRatesBtn')?.addEventListener('click', () => {
+      const pg = adminLiveRates?.perGram;
+      if (!pg?.g24) { ctx().toast('Live rate load ho raha hai — 2 second baad try karein.', true); return; }
+      if ($('rateGold24')) $('rateGold24').value = Math.round(pg.g24);
+      if ($('rateGold22')) $('rateGold22').value = Math.round(pg.g22);
+      if ($('rateGold18')) $('rateGold18').value = Math.round(pg.g18);
+      if ($('rateSilver925')) $('rateSilver925').value = Math.max(1, Math.round(pg.s925 || 133));
+      ctx().toast(`✓ Filled live Patna/IBJA rates (22K ₹${Math.round(pg.g22)}/g)! Now click "Publish Live Rates" to save.`);
+    });
     ['audStaffFilter', 'audDateFilter', 'audEntityFilter', 'audAlertsOnly'].forEach((id) => {
       $(id)?.addEventListener('change', renderFilteredOwnerAudit);
     });
@@ -2696,12 +2706,262 @@
     });
   }
 
+  let adminLiveRates = null;
+
+  function fmtCompactInr(n) {
+    const v = Number(n) || 0;
+    if (v >= 100000) return `₹${(v / 100000).toFixed(1)}L`;
+    if (v >= 1000) return `₹${(v / 1000).toFixed(1)}k`;
+    return `₹${Math.round(v)}`;
+  }
+
+  function renderGoldTrendSvg(containerId, badgeId, hist) {
+    const box = $(containerId);
+    if (!box) return;
+    const pts = Array.isArray(hist) && hist.length >= 2 ? hist : [];
+    if (!pts.length) {
+      box.innerHTML = `<p style="font-size:.82rem;color:var(--muted);text-align:center;margin:0">Loading 14-day IBJA gold history...</p>`;
+      return;
+    }
+    const vals = pts.map((p) => Number(p.g22) || 0);
+    const minV = Math.min(...vals);
+    const maxV = Math.max(...vals);
+    const span = Math.max(10, maxV - minV);
+    const W = 420, H = 165, padL = 16, padR = 16, padT = 22, padB = 28;
+    const xOf = (i) => padL + (i / (pts.length - 1)) * (W - padL - padR);
+    const yOf = (v) => padT + (1 - (v - minV) / span) * (H - padT - padB);
+    const linePts = pts.map((p, i) => `${xOf(i).toFixed(1)},${yOf(p.g22).toFixed(1)}`).join(' ');
+    const areaPts = `${padL},${H - padB} ${linePts} ${xOf(pts.length - 1).toFixed(1)},${H - padB}`;
+    const first = vals[0], last = vals[vals.length - 1];
+    const diff = last - first;
+    if ($(badgeId)) {
+      $(badgeId).textContent = `${diff >= 0 ? '▲ +' : '▼ −'}₹${Math.abs(diff)}/g`;
+      $(badgeId).style.color = diff >= 0 ? '#065f46' : '#b91c1c';
+    }
+    box.innerHTML = `
+      <svg class="svg-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="14 day 22K gold price trend">
+        <defs>
+          <linearGradient id="goldArea_${containerId}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#B38A37" stop-opacity="0.34" />
+            <stop offset="100%" stop-color="#B38A37" stop-opacity="0.02" />
+          </linearGradient>
+        </defs>
+        <line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="#D5D0C5" stroke-width="1" />
+        <polygon points="${areaPts}" fill="url(#goldArea_${containerId})" />
+        <polyline points="${linePts}" fill="none" stroke="#002E21" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+        ${pts.map((p, i) => (i === 0 || i === pts.length - 1 || i === Math.floor(pts.length / 2))
+          ? `<circle cx="${xOf(i).toFixed(1)}" cy="${yOf(p.g22).toFixed(1)}" r="4" fill="#B38A37" stroke="#fff" stroke-width="1.5" />
+             <text x="${xOf(i).toFixed(1)}" y="${(yOf(p.g22) - 8).toFixed(1)}" text-anchor="${i === 0 ? 'start' : i === pts.length - 1 ? 'end' : 'middle'}" font-size="10.5" font-weight="700" fill="#002E21">₹${p.g22.toLocaleString('en-IN')}</text>
+             <text x="${xOf(i).toFixed(1)}" y="${H - 8}" text-anchor="${i === 0 ? 'start' : i === pts.length - 1 ? 'end' : 'middle'}" font-size="10" fill="#6b7280">${esc(p.date)}</text>`
+          : '').join('')}
+      </svg>
+      <div style="display:flex;justify-content:space-between;font-size:.73rem;color:var(--muted);margin-top:4px">
+        <span>14d Low: <strong>${inr(minV)}/g</strong></span>
+        <span>14d High: <strong>${inr(maxV)}/g</strong></span>
+        <span>Latest IBJA 22K: <strong>${inr(last)}/g</strong></span>
+      </div>
+    `;
+  }
+
+  function renderAdminCharts() {
+    const allInvs = Array.isArray(ctx().state.invoices) ? ctx().state.invoices : [];
+    const todayIst = istDateOf(Date.now());
+
+    // 1. 7-Day Sales Bar Chart
+    const salesBox = $('chartSales7d');
+    if (salesBox) {
+      const days = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(Date.now() - i * 86400000 + 5.5 * 3600000);
+        const iso = d.toISOString().split('T')[0];
+        const lbl = d.toLocaleDateString('en-IN', { weekday: 'short', timeZone: 'UTC' });
+        const dayBills = allInvs.filter((b) => String(b.invoice_date || '').slice(0, 10) === iso);
+        const total = dayBills.reduce((s, b) => s + Number(b.grand_total || 0), 0);
+        days.push({ iso, lbl, total, count: dayBills.length, isToday: i === 0 });
+      }
+      const sum7 = days.reduce((s, x) => s + x.total, 0);
+      if ($('chartSales7dTotal')) $('chartSales7dTotal').textContent = inr(sum7);
+      const maxS = Math.max(1000, ...days.map((d) => d.total));
+      const W = 420, H = 175, padB = 34, padT = 26;
+      const bw = 36, gap = (W - 32 - bw * 7) / 6;
+      salesBox.innerHTML = `
+        <svg class="svg-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Last 7 days sales bar chart">
+          <line x1="12" y1="${H - padB}" x2="${W - 12}" y2="${H - padB}" stroke="#D5D0C5" stroke-width="1" />
+          ${days.map((d, i) => {
+            const x = 16 + i * (bw + gap);
+            const h = d.total > 0 ? Math.max(8, ((H - padB - padT) * d.total) / maxS) : 4;
+            const y = H - padB - h;
+            const fill = d.isToday ? '#B38A37' : '#0B4635';
+            return `
+              <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw}" height="${h.toFixed(1)}" rx="6" fill="${fill}" opacity="${d.total > 0 ? 1 : 0.2}" />
+              <text x="${(x + bw / 2).toFixed(1)}" y="${(y - 6).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#002E21">${d.total > 0 ? fmtCompactInr(d.total) : '—'}</text>
+              <text x="${(x + bw / 2).toFixed(1)}" y="${H - 18}" text-anchor="middle" font-size="10.5" font-weight="${d.isToday ? '800' : '600'}" fill="${d.isToday ? '#7B5802' : '#404944'}">${d.isToday ? 'Today' : d.lbl}</text>
+              <text x="${(x + bw / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="9" fill="#6b7280">${d.count}b</text>
+            `;
+          }).join('')}
+        </svg>
+      `;
+    }
+
+    // 2. Payment Mode Donut Chart
+    const payBox = $('chartPayDonut');
+    if (payBox) {
+      const m = paymentModeSum(allInvs);
+      const due = allInvs.reduce((s, b) => s + Number(b.balance_due || 0), 0);
+      if ($('chartPayCount')) $('chartPayCount').textContent = `${allInvs.length} bill${allInvs.length === 1 ? '' : 's'}`;
+      const segs = [
+        { lbl: 'Cash', val: m.cash, col: '#002E21' },
+        { lbl: 'UPI', val: m.upi, col: '#B38A37' },
+        { lbl: 'Card', val: m.card, col: '#18503E' },
+        { lbl: 'Bank/RTGS', val: m.bank, col: '#3B82F6' },
+        { lbl: 'Udhaar Due', val: due, col: '#B91C1C' }
+      ].filter((s) => s.val > 0);
+      const grand = segs.reduce((s, x) => s + x.val, 0);
+      if (!grand) {
+        payBox.innerHTML = `<p style="font-size:.82rem;color:var(--muted);text-align:center;margin:0">Abhi koi bill nahi bana — pehla bill banate hi Cash/UPI chart dikhega.</p>`;
+      } else {
+        const R = 52, C = 2 * Math.PI * R;
+        let offset = 0;
+        const arcs = segs.map((s) => {
+          const frac = s.val / grand;
+          const len = frac * C;
+          const svg = `<circle cx="72" cy="72" r="${R}" fill="none" stroke="${s.col}" stroke-width="22" stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 72 72)" />`;
+          offset += len;
+          return svg;
+        }).join('');
+        payBox.innerHTML = `
+          <div class="donut-wrap">
+            <svg width="144" height="144" viewBox="0 0 144 144" role="img" aria-label="Payment mode breakdown">
+              <circle cx="72" cy="72" r="${R}" fill="none" stroke="#EAE6DD" stroke-width="22" />
+              ${arcs}
+              <text x="72" y="68" text-anchor="middle" font-size="10" fill="#6b7280" font-weight="700">TOTAL</text>
+              <text x="72" y="84" text-anchor="middle" font-size="14" fill="#002E21" font-weight="800">${fmtCompactInr(grand)}</text>
+            </svg>
+            <div class="donut-legend">
+              ${segs.map((s) => `
+                <div class="dl-row">
+                  <span class="dl-name"><span class="dl-dot" style="background:${s.col}"></span>${esc(s.lbl)}</span>
+                  <span class="dl-val">${inr(s.val)} (${Math.round((s.val / grand) * 100)}%)</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    // 3. Staff Sales Horizontal Bars
+    const staffBox = $('chartStaffBars');
+    if (staffBox) {
+      const map = {};
+      allInvs.forEach((b) => {
+        const k = b.billed_by_staff_id || b.created_by || 'STAFF';
+        if (!map[k]) map[k] = { k, sum: 0, cnt: 0 };
+        map[k].sum += Number(b.grand_total || 0);
+        map[k].cnt += 1;
+      });
+      const list = Object.values(map).sort((a, b) => b.sum - a.sum).slice(0, 6);
+      if ($('chartStaffCount')) $('chartStaffCount').textContent = `${list.length} staff`;
+      if (!list.length) {
+        staffBox.innerHTML = `<p style="font-size:.82rem;color:var(--muted);text-align:center;margin:0">Staff billing bars pehle bill ke baad dikhenge.</p>`;
+      } else {
+        const maxSt = Math.max(1, list[0].sum);
+        staffBox.innerHTML = `<div class="staff-bars">` + list.map((s) => `
+          <div class="bar-h-row">
+            <div class="bar-h-top">
+              <span>${esc(s.k)} <small style="color:var(--muted)">(${s.cnt} bill${s.cnt === 1 ? '' : 's'})</small></span>
+              <strong>${inr(s.sum)}</strong>
+            </div>
+            <div class="bar-h-track"><div class="bar-h-fill" style="width:${Math.max(4, Math.round((s.sum / maxSt) * 100))}%"></div></div>
+          </div>
+        `).join('') + `</div>`;
+      }
+    }
+
+    // 4. 14-Day Gold Trend Chart (both Owner Dashboard & Live Rates tab!)
+    const hist = adminLiveRates?.history14d || [];
+    renderGoldTrendSvg('chartGoldTrend', 'chartGoldTrendDelta', hist);
+    renderGoldTrendSvg('ratesTrendChart', 'ratesTrendBadge', hist);
+  }
+
+  function renderAdminRateCompare() {
+    const wrap = $('adminLiveRateCompare');
+    if (!wrap) return;
+    const sr = ctx().state.rates || {};
+    const lr = adminLiveRates;
+    const patna = lr?.patnaRetail || null;
+    const ibja = lr?.ibja || null;
+    const pg = lr?.perGram || null;
+    if ($('adminLiveRateSource')) {
+      $('adminLiveRateSource').textContent = lr
+        ? `Live Source: ${lr.source} · Updated ${lr.fetchedAtIst}`
+        : 'Checking official IBJA & GoodReturns Patna retail rates...';
+    }
+    const fmt = (v) => (v > 0 ? `${inr(v)}/g` : '—');
+    wrap.innerHTML = `
+      <div class="rc-box rc-box--live">
+        <h4>📍 Patna / Bihar Retail (Live)</h4>
+        <div class="rc-line"><span>24K Gold (999)</span><strong>${fmt(patna?.g24 || pg?.g24)}</strong></div>
+        <div class="rc-line"><span>22K Gold (916)</span><strong>${fmt(patna?.g22 || pg?.g22)}</strong></div>
+        <div class="rc-line"><span>18K Gold (750)</span><strong>${fmt(patna?.g18 || pg?.g18)}</strong></div>
+        <small>GoodReturns Patna — wahi rate jo customers online dekhte hain</small>
+      </div>
+      <div class="rc-box">
+        <h4>🏛 IBJA Official Bullion (ex-GST)</h4>
+        <div class="rc-line"><span>Gold 999 (24K)</span><strong>${fmt(ibja?.g24)}</strong></div>
+        <div class="rc-line"><span>Gold 916 (22K)</span><strong>${fmt(ibja?.g22)}</strong></div>
+        <div class="rc-line"><span>Gold 750 (18K)</span><strong>${fmt(ibja?.g18)}</strong></div>
+        <div class="rc-line"><span>Silver 999</span><strong>${ibja?.s999 ? `₹${ibja.s999}/g` : '—'}</strong></div>
+      </div>
+      <div class="rc-box">
+        <h4>🏪 Your Showroom Billing Rate</h4>
+        <div class="rc-line"><span>24K Gold</span><strong>${fmt(sr.gold24)}</strong></div>
+        <div class="rc-line"><span>22K Gold</span><strong>${fmt(sr.gold22)}</strong></div>
+        <div class="rc-line"><span>18K Gold</span><strong>${fmt(sr.gold18)}</strong></div>
+        <div class="rc-line"><span>925 Silver</span><strong>${fmt(sr.silver925)}</strong></div>
+      </div>
+    `;
+    const warn = $('adminLiveRateWarn');
+    if (warn && pg?.g22 && sr.gold22) {
+      const diff = Math.abs(pg.g22 - sr.gold22);
+      warn.hidden = false;
+      if (diff >= 300) {
+        warn.className = 'rc-warn';
+        warn.innerHTML = `⚠ Aapka Showroom 22K rate (${inr(sr.gold22)}/g) aur Live Patna 22K rate (${inr(pg.g22)}/g) mein <strong>${inr(diff)}/g ka farq</strong> hai! Upar <strong>“⚡ Fill Today's Live Rate”</strong> dabakar turant update kar lo.`;
+      } else {
+        warn.className = 'rc-warn rc-ok';
+        warn.innerHTML = `✓ Aapka Showroom 22K rate (${inr(sr.gold22)}/g) Live Market (${inr(pg.g22)}/g) ke bilkul aas-paas hai!`;
+      }
+    }
+    renderGoldTrendSvg('chartGoldTrend', 'chartGoldTrendDelta', lr?.history14d || []);
+    renderGoldTrendSvg('ratesTrendChart', 'ratesTrendBadge', lr?.history14d || []);
+  }
+
+  async function fetchAdminLiveRates(force = false) {
+    const btn = $('refreshAdminLiveBtn');
+    if (btn && force) { btn.disabled = true; btn.textContent = '↻ Checking...'; }
+    try {
+      const res = await fetch(`https://ovhlhegwufgbgslfravh.supabase.co/functions/v1/ypkk-api/api/live-rates${force ? '?refresh=1' : ''}`, { cache: force ? 'no-store' : 'default' });
+      const data = await res.json();
+      if (data?.ok) {
+        adminLiveRates = data;
+        renderAdminRateCompare();
+      }
+    } catch {}
+    finally {
+      if (btn && force) { btn.disabled = false; btn.textContent = '↻ Check Live'; }
+    }
+  }
+
   window.ypkkRenderModules = function () {
     syncGstForm();
     renderInventory();
     renderLedgerAndOrders();
     renderAuditAndStaff();
+    renderAdminCharts();
+    renderAdminRateCompare();
     renderBill();
+    if (!adminLiveRates) fetchAdminLiveRates(false);
   };
 
   initDefaults();

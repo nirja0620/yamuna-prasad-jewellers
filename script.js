@@ -1328,9 +1328,12 @@
       }
     }
     if ($('lrSpotInfo')) {
-      $('lrSpotInfo').textContent = isLive && LIVE_MARKET.spot
-        ? `Spot: XAU $${LIVE_MARKET.spot.xauUsd.toLocaleString('en-US')}/oz · XAG $${LIVE_MARKET.spot.xagUsd}/oz · USD/INR ₹${LIVE_MARKET.spot.usdInr} (+${LIVE_MARKET.dutyPct || 6}% Duty)`
-        : 'Connects automatically to live global bullion & USD/INR feed';
+      if (isLive && LIVE_MARKET.source) {
+        const ib = LIVE_MARKET.ibja ? ` · IBJA 22K: ${inr(LIVE_MARKET.ibja.g22)}/g` : '';
+        $('lrSpotInfo').textContent = `Source: ${LIVE_MARKET.source}${ib}`;
+      } else {
+        $('lrSpotInfo').textContent = 'Connects automatically to official IBJA & Patna bullion feed';
+      }
     }
     if ($('lrUpdatedAt')) {
       $('lrUpdatedAt').textContent = isLive

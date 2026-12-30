@@ -79,15 +79,15 @@
       </section>
 
       <nav class="tabs" role="tablist">
-        <button type="button" class="tab priv-only" data-tab="owner" id="ownerTabBtn" hidden>Owner Dashboard</button>
-        <button type="button" class="tab active" data-tab="rates">Live Rates</button>
-        <button type="button" class="tab" data-tab="bookings">Bookings</button>
-        <button type="button" class="tab" data-tab="catalogue">Photos &amp; HUID</button>
-        <button type="button" class="tab priv-only" data-tab="banners" id="bannersTabBtn">Banners &amp; Offers</button>
-        <button type="button" class="tab" data-tab="inventory">Stock &amp; QR</button>
-        <button type="button" class="tab" data-tab="ledger">Udhaar &amp; Orders</button>
-        <button type="button" class="tab" data-tab="billing">GST Billing</button>
-        <button type="button" class="tab priv-only" data-tab="settings" id="settingsTabBtn">Settings &amp; Staff</button>
+        <button type="button" class="tab priv-only" data-tab="owner" id="ownerTabBtn" hidden>📊 Overview</button>
+        <button type="button" class="tab active" data-tab="rates">💰 Live Rates</button>
+        <button type="button" class="tab" data-tab="billing">🧾 Billing</button>
+        <button type="button" class="tab" data-tab="bookings">📅 Bookings</button>
+        <button type="button" class="tab" data-tab="ledger">📒 Khata &amp; Orders</button>
+        <button type="button" class="tab" data-tab="inventory">📦 Stock &amp; QR</button>
+        <button type="button" class="tab" data-tab="catalogue">🖼 Photos &amp; HUID</button>
+        <button type="button" class="tab priv-only" data-tab="banners" id="bannersTabBtn">✨ Banners</button>
+        <button type="button" class="tab priv-only" data-tab="settings" id="settingsTabBtn">⚙ Settings &amp; Staff</button>
       </nav>
 
       <div id="schemaV2Banner" class="toast err" hidden>
@@ -118,6 +118,41 @@
             <span class="kpi-label">Visitors (Today / 7d)</span>
             <strong class="kpi-val" id="ownVisitors">0 / 0</strong>
             <span class="kpi-sub">Privacy-friendly (no cookies)</span>
+          </div>
+        </section>
+
+        <!-- Visual Business Charts & Figures (Pure SVG, Zero Lag!) -->
+        <section class="charts-cockpit" id="ownerChartsGrid" aria-label="Sales and bullion charts">
+          <div class="chart-card">
+            <div class="chart-head">
+              <div><h3>📈 Last 7 Days Sales</h3><p>Roz ki kul billing (₹) aur bill count</p></div>
+              <span class="chart-badge" id="chartSales7dTotal">₹0</span>
+            </div>
+            <div id="chartSales7d" class="chart-body"></div>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-head">
+              <div><h3>💳 Payment Mode Split</h3><p>Cash, UPI, Card, Bank aur pending Udhaar</p></div>
+              <span class="chart-badge" id="chartPayCount">0 bills</span>
+            </div>
+            <div id="chartPayDonut" class="chart-body"></div>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-head">
+              <div><h3>👤 Staff Sales Comparison</h3><p>Kis staff ne kitni sale ki</p></div>
+              <span class="chart-badge" id="chartStaffCount">0 staff</span>
+            </div>
+            <div id="chartStaffBars" class="chart-body"></div>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-head">
+              <div><h3>🪙 14-Day 22K Gold Trend (IBJA)</h3><p>Official India Bullion benchmark (₹/g)</p></div>
+              <span class="chart-badge" id="chartGoldTrendDelta">—</span>
+            </div>
+            <div id="chartGoldTrend" class="chart-body"></div>
           </div>
         </section>
 
@@ -241,9 +276,24 @@
 
       <!-- TAB 1: RATES -->
       <section class="panel active" id="panel-rates">
-        <div class="panel-card">
-          <h2>Update Daily Bullion Rates (Global)</h2>
-          <p class="panel-sub">Saving here updates EVERY visitor's screen immediately — top bar, rate modal, calculator, and auto-calculated product prices.</p>
+        <div class="panel-card" style="margin-bottom:18px;border-color:var(--gold)">
+          <div class="panel-head" style="margin-bottom:12px">
+            <div>
+              <h2>🔴 Real Market Rate vs Your Showroom Rate</h2>
+              <p class="panel-sub" id="adminLiveRateSource">Checking official IBJA &amp; GoodReturns Patna retail rates...</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn btn-outline btn-sm" id="refreshAdminLiveBtn" style="color:var(--emerald);border-color:var(--line)">↻ Check Live</button>
+              <button type="button" class="btn btn-gold btn-sm priv-only" id="applyLiveRatesBtn">⚡ Fill Today's Live Rate</button>
+            </div>
+          </div>
+          <div id="adminLiveRateCompare" class="rate-compare-grid"></div>
+          <div id="adminLiveRateWarn" class="rc-warn" hidden></div>
+        </div>
+
+        <div class="panel-card" style="margin-bottom:18px">
+          <h2>Update Showroom Billing Rates (Global)</h2>
+          <p class="panel-sub">Saving here updates EVERY visitor's calculator, product prices, and GST billing counter immediately.</p>
           <form id="ratesForm" class="form-grid-3">
             <div class="field"><label for="rateGold24">24K Pure Gold (₹/g)</label><input type="number" id="rateGold24" min="1" required /></div>
             <div class="field"><label for="rateGold22">22K Gold 916 (₹/g)</label><input type="number" id="rateGold22" min="1" required /></div>
@@ -252,6 +302,14 @@
             <div class="field"><label for="rateDefaultMaking">Default Making (%)</label><input type="number" id="rateDefaultMaking" min="0" max="35" step="0.5" required /></div>
             <div class="field field--end"><button type="submit" class="btn btn-gold">Publish Live Rates</button></div>
           </form>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-head">
+            <div><h3>🪙 14-Day 22K Gold Rate Graph (IBJA Official)</h3><p>Pichhle 14 trading din ka asli bullion trend (₹ per gram, ex-GST)</p></div>
+            <span class="chart-badge" id="ratesTrendBadge">—</span>
+          </div>
+          <div id="ratesTrendChart" class="chart-body"></div>
         </div>
       </section>
 

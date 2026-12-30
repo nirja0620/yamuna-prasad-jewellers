@@ -697,3 +697,201 @@ button, input, select, textarea { font-family: inherit; color: inherit; }
   .bill-recent-sidebar { position: static; }
   .brs-list { max-height: 360px; }
 }
+
+/* ============================================================================
+   Visual Admin Cockpit — Pure Inline SVG Charts & Live Rate Comparison
+   ============================================================================ */
+.charts-cockpit {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.chart-card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 18px 20px;
+  box-shadow: 0 4px 18px rgba(0, 46, 33, 0.05);
+  min-width: 0;
+}
+.chart-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.chart-head h3 {
+  font-family: var(--font-display);
+  font-size: 1.32rem;
+  font-weight: 700;
+  color: var(--emerald-deep);
+  margin: 0;
+  line-height: 1.15;
+}
+.chart-head p {
+  font-size: 0.74rem;
+  color: var(--muted);
+  margin: 2px 0 0;
+}
+.chart-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--ivory);
+  border: 1px solid var(--gold);
+  color: var(--emerald-deep);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.chart-body {
+  min-height: 165px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.svg-chart {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.donut-wrap {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+.donut-legend {
+  display: grid;
+  gap: 7px;
+  font-size: 0.8rem;
+}
+.dl-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.dl-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink);
+  font-weight: 600;
+}
+.dl-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+.dl-val {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--emerald-deep);
+}
+.staff-bars {
+  display: grid;
+  gap: 10px;
+}
+.bar-h-row {
+  display: grid;
+  gap: 4px;
+}
+.bar-h-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  color: var(--emerald-deep);
+}
+.bar-h-top strong {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.bar-h-track {
+  width: 100%;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--ivory);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.bar-h-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #002E21 0%, #0B4635 55%, #B38A37 100%);
+  transition: width 0.35s ease;
+}
+.rate-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.rc-box {
+  background: var(--ivory);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 13px 14px;
+}
+.rc-box--live {
+  background: linear-gradient(145deg, #002E21 0%, #0B4635 100%);
+  border-color: var(--gold);
+  color: #fff;
+}
+.rc-box--live small { color: rgba(255, 239, 215, 0.82); }
+.rc-box h4 {
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin: 0 0 8px;
+  color: var(--gold-deep);
+}
+.rc-box--live h4 { color: var(--gold-light); }
+.rc-line {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.84rem;
+  padding: 3px 0;
+  border-bottom: 1px dashed rgba(120, 120, 110, 0.22);
+}
+.rc-line:last-child { border-bottom: none; }
+.rc-line strong {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.rc-warn {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  color: #78350f;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.rc-ok {
+  background: #ecfdf5;
+  border-color: #10b981;
+  color: #065f46;
+}
+.tabs {
+  gap: 6px;
+}
+.tab {
+  font-size: 0.74rem;
+  padding: 9px 13px;
+}
+@media (max-width: 900px) {
+  .charts-cockpit { grid-template-columns: 1fr; }
+  .rate-compare-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+  .donut-wrap { grid-template-columns: 1fr; justify-items: center; }
+  .donut-legend { width: 100%; }
+}
