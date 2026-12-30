@@ -108,10 +108,6 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
           <span class="lbl" data-i18n="u_track">Track</span>
         </button>
-        <button type="button" class="util-btn util-hide-sm" id="quickVideoCallBtn" aria-label="Book video call viewing">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
-          <span class="lbl" data-i18n="u_video">Video Call</span>
-        </button>
         <button type="button" class="util-btn" id="openTrayBtn" aria-label="Open saved shortlist tray">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
           <span class="util-badge" id="trayCount" hidden>0</span>
@@ -125,20 +121,25 @@
 
     <nav class="subnav" aria-label="Jewellery categories">
       <div class="container subnav__inner">
-        <div class="subnav__links">
-          <a href="#collections" data-nav-cat="all" data-i18n="nav_all">All Jewellery</a>
-          <a href="#collections" data-nav-cat="bridal" data-i18n="nav_bridal">Bridal Sets</a>
-          <a href="#collections" data-nav-cat="gold" data-i18n="nav_gold">Gold</a>
-          <a href="#collections" data-nav-cat="diamond" data-i18n="nav_diamond">Diamonds</a>
-          <a href="#collections" data-nav-cat="earrings" data-i18n="nav_earrings">Jhumkas</a>
-          <a href="#collections" data-nav-cat="bangles" data-i18n="nav_bangles">Bangles</a>
-          <a href="#collections" data-nav-cat="silver" data-i18n="nav_silver">Silver</a>
-          <a href="#films" data-i18n="nav_films">Reels</a>
-          <a href="#live-rates" data-i18n="nav_live">Live Rates</a>
-          <a href="#calculator" data-i18n="nav_calc">Rate & Exchange</a>
-          <a href="#showroom" data-i18n="nav_showroom">Showroom</a>
+        <div class="subnav__links" id="subnavLinks">
+          <a href="#collections" data-nav-cat="all" data-spy="collections" data-i18n="nav_all">All Jewellery</a>
+          <a href="#collections" data-nav-cat="bridal" data-spy="collections" data-i18n="nav_bridal">Bridal</a>
+          <a href="#collections" data-nav-cat="gold" data-spy="collections" data-i18n="nav_gold">Gold</a>
+          <a href="#collections" data-nav-cat="diamond" data-spy="collections" data-i18n="nav_diamond">Diamonds</a>
+          <a href="#collections" data-nav-cat="earrings" data-spy="collections" data-i18n="nav_earrings">Jhumkas</a>
+          <a href="#collections" data-nav-cat="bangles" data-spy="collections" data-i18n="nav_bangles">Bangles</a>
+          <a href="#collections" data-nav-cat="silver" data-spy="collections" data-i18n="nav_silver">Silver</a>
+          <a href="#films" data-spy="films" data-i18n="nav_films">Reels</a>
+          <a href="#live-rates" data-spy="live-rates" data-i18n="nav_live">Live Rates</a>
+          <a href="#calculator" data-spy="calculator" data-i18n="nav_calc">Rate &amp; Exchange</a>
+          <a href="#trust" data-spy="trust" data-i18n="nav_trust">Why Us</a>
+          <a href="#showroom" data-spy="showroom" data-i18n="nav_showroom">Showroom</a>
         </div>
-        <a href="#book" class="subnav__cta" data-open-booking="true" data-i18n="nav_book">Book Showroom Visit →</a>
+        <a href="#book" class="subnav__cta" data-open-booking="true" data-i18n="nav_book">Book Visit →</a>
+      </div>
+      <div class="spy-indicator" id="spyIndicator" hidden aria-live="polite">
+        <span class="spy-dot"></span>
+        <span id="spyIndicatorText">Viewing: All Jewellery</span>
       </div>
     </nav>
   </header>
@@ -622,9 +623,9 @@
           </div>
           <div class="lr-controls">
             <div class="lr-unit-pills" role="group" aria-label="Weight unit">
-              <button type="button" class="lr-unit-btn" data-lr-unit="1">1g</button>
+              <button type="button" class="lr-unit-btn active" data-lr-unit="1">1g</button>
               <button type="button" class="lr-unit-btn" data-lr-unit="8">8g</button>
-              <button type="button" class="lr-unit-btn active" data-lr-unit="10">10g</button>
+              <button type="button" class="lr-unit-btn" data-lr-unit="10">10g</button>
             </div>
             <label class="lr-gst-toggle">
               <input type="checkbox" id="lrInclGst" />
@@ -656,7 +657,7 @@
           <div class="lr-city-head">
             <div>
               <h3>All Major Cities — Live Indicative Rates</h3>
-              <p id="lrCityUnitSub">Prices shown per 10g (Gold) &amp; per 1 kg (Silver), ex-GST &amp; making charges.</p>
+              <p id="lrCityUnitSub">Prices shown per 1g (Gold) &amp; per 1 kg (Silver), ex-GST &amp; making charges.</p>
             </div>
             <input type="search" id="lrCitySearch" class="lr-city-search" placeholder="Search city (e.g. Patna, Delhi, Mumbai)..." aria-label="Search city" />
           </div>
@@ -665,10 +666,10 @@
               <thead>
                 <tr>
                   <th>City</th>
-                  <th id="lrTh24">24K (999) / 10g</th>
-                  <th id="lrTh22">22K (916) / 10g</th>
-                  <th id="lrTh18">18K (750) / 10g</th>
-                  <th id="lrTh14">14K (585) / 10g</th>
+                  <th id="lrTh24">24K (999) / 1g</th>
+                  <th id="lrTh22">22K (916) / 1g</th>
+                  <th id="lrTh18">18K (750) / 1g</th>
+                  <th id="lrTh14">14K (585) / 1g</th>
                   <th>Silver 999 / kg</th>
                 </tr>
               </thead>
@@ -705,22 +706,22 @@
               <div class="rate-tile">
                 <span class="rate-tile__lbl">24K Pure Gold</span>
                 <div class="rate-tile__val" id="tile24">₹7,850</div>
-                <span class="rate-tile__sub" id="tile24Sub">per gram · ₹78,500 / 10g</span>
+                <span class="rate-tile__sub" id="tile24Sub">per 1g · 999 Pure</span>
               </div>
               <div class="rate-tile">
                 <span class="rate-tile__lbl">22K Gold (916)</span>
                 <div class="rate-tile__val" id="tile22">₹7,195</div>
-                <span class="rate-tile__sub" id="tile22Sub">per gram · ₹71,950 / 10g</span>
+                <span class="rate-tile__sub" id="tile22Sub">per 1g · 916 Hallmark</span>
               </div>
               <div class="rate-tile">
                 <span class="rate-tile__lbl">18K Gold</span>
                 <div class="rate-tile__val" id="tile18">₹5,888</div>
-                <span class="rate-tile__sub" id="tile18Sub">per gram · ₹58,880 / 10g</span>
+                <span class="rate-tile__sub" id="tile18Sub">per 1g · 750 Diamond</span>
               </div>
               <div class="rate-tile">
                 <span class="rate-tile__lbl">925 Silver</span>
                 <div class="rate-tile__val" id="tileSilver">₹96</div>
-                <span class="rate-tile__sub" id="tileSilverSub">per gram · ₹96,000 / kg</span>
+                <span class="rate-tile__sub" id="tileSilverSub">per 1g · 925 Sterling</span>
               </div>
             </div>
 
@@ -783,10 +784,6 @@
                 <label for="exStoneDeduct">Stone / Dust Deduction (g)</label>
                 <input type="number" id="exStoneDeduct" min="0" step="0.1" value="0" />
               </div>
-              <div class="field">
-                <label for="exMeltPct">Melting / Wastage Deduction (%)</label>
-                <input type="number" id="exMeltPct" min="0" max="15" step="0.5" value="0" />
-              </div>
               <div class="field field--full">
                 <label for="exNote">Notes (optional)</label>
                 <input type="text" id="exNote" placeholder="e.g. Old necklace, broken bangles, coin..." />
@@ -803,7 +800,6 @@
               <div class="calc-row"><span>Net Gold Weight</span><strong id="exNetWt">15.00 g</strong></div>
               <div class="calc-row"><span>Effective Karat Rate</span><strong id="exEffRate">₹7,196/g</strong></div>
               <div class="calc-row"><span>Gross Gold Value</span><strong id="exGrossVal">₹1,07,940</strong></div>
-              <div class="calc-row"><span id="exDeductLbl">Melting Deduction (0%)</span><strong id="exDeductVal">₹0</strong></div>
             </div>
             <button type="button" class="btn btn-gold" style="width:100%" id="bookExchangeBtn">Book Exchange Valuation</button>
           </aside>
@@ -812,25 +808,33 @@
     </section>
 
     <!-- ======================================================================
-         9-Pillar Trust Grid (Gandaram Inspired — Verified Showroom Facts)
+         Grand Why Families Choose Us Section (Expanded Flagship Trust Showcase)
          ====================================================================== -->
-    <section class="section section--white">
+    <section class="section section--white trust-section" id="trust">
       <div class="container">
         <div class="section-head section-head--center">
           <span class="eyebrow eyebrow--center">Why Families Choose Us</span>
-          <h2 class="section-title">Built on <em>Trust</em> & Transparency</h2>
+          <h2 class="section-title trust-main-title">Built on <em>Trust</em> &amp; Transparency</h2>
+          <p class="section-lead">For over a decade, families across Motihari &amp; East Champaran have trusted Yamuna Prasad Krishna Kumar Jewellers for weddings, festivals, and lifetime heirloom care.</p>
         </div>
 
-        <div class="trust-grid">
-          <div class="trust-card"><div class="trust-icon">★</div><div><h3>4.8★ Rated Showroom</h3><p>663 customer reviews on Google Maps across Motihari & East Champaran.</p></div></div>
-          <div class="trust-card"><div class="trust-icon">✦</div><div><h3>12+ Years Family Trust</h3><p>Generations of returning families celebrating weddings & festivals with us.</p></div></div>
-          <div class="trust-card"><div class="trust-icon">⚖</div><div><h3>Clear Weight & Billing</h3><p>Open net-weight checking and making-charge walkthrough before purchase.</p></div></div>
-          <div class="trust-card"><div class="trust-icon">❖</div><div><h3>Gold, Diamond & Silver</h3><p>Wide latest collections across bridal haar, jhumkas, rings, kadas & payal.</p></div></div>
-          <div class="trust-card"><div class="trust-icon">⚒</div><div><h3>Jewellery Repair Care</h3><p>Dedicated on-site repair, resizing, cleaning & restoration service.</p></div></div>
-          <div class="trust-card"><div class="trust-icon">◉</div><div><h3>Video-Call Shopping</h3><p>Preview pieces live with our showroom staff from home or out of town.</p></div></div>
-          <div class="trust-card"><div class="trust-icon">⇄</div><div><h3>Pick-Up & Delivery</h3><p>Convenient in-store pick-up for bookings and coordinated delivery support.</p></div></div>
-          <div class="trust-card"><div class="trust-icon">▣</div><div><h3>Modern Payments</h3><p>Credit/debit cards, Google Pay, NFC tap-to-pay & transparent receipts.</p></div></div>
-          <div class="trust-card"><div class="trust-icon">☺</div><div><h3>Polite, Helpful Team</h3><p>Most-praised in reviews for warm hospitality & unhurried family guidance.</p></div></div>
+        <div class="trust-kpi-bar" aria-label="Showroom trust highlights">
+          <div class="trust-kpi"><strong>4.8★</strong><span>Google Rating</span></div>
+          <div class="trust-kpi"><strong>663+</strong><span>Verified Reviews</span></div>
+          <div class="trust-kpi"><strong>12+ Yrs</strong><span>Family Heritage</span></div>
+          <div class="trust-kpi"><strong>BIS 916</strong><span>Hallmark &amp; HUID</span></div>
+        </div>
+
+        <div class="trust-grid trust-grid--grand">
+          <div class="trust-card"><div class="trust-icon">★</div><div><h3>4.8★ Rated Showroom</h3><p>Trusted by 663+ customer reviews on Google Maps across Motihari &amp; East Champaran for genuine quality.</p></div></div>
+          <div class="trust-card"><div class="trust-icon">✦</div><div><h3>12+ Years Family Trust</h3><p>Generations of returning families celebrating weddings, engagements &amp; festivals with complete confidence.</p></div></div>
+          <div class="trust-card"><div class="trust-icon">✔</div><div><h3>BIS 916 &amp; HUID Certified</h3><p>Every hallmarked piece carries transparent purity details and verifiable 6-digit HUID on the bill.</p></div></div>
+          <div class="trust-card"><div class="trust-icon">⚖</div><div><h3>Clear Weight &amp; Billing</h3><p>Open net-weight checking, live rate sync &amp; complete making-charge breakup before every purchase.</p></div></div>
+          <div class="trust-card"><div class="trust-icon">❖</div><div><h3>Gold, Diamond &amp; Silver</h3><p>Expansive latest showroom collections across bridal haars, jhumkas, solitaire rings, kadas &amp; payal.</p></div></div>
+          <div class="trust-card"><div class="trust-icon">⇄</div><div><h3>Fair Old Gold Exchange</h3><p>Transparent karat checking &amp; open net-weight exchange valuation against your brand-new designs.</p></div></div>
+          <div class="trust-card"><div class="trust-icon">⚒</div><div><h3>Jewellery Repair Care</h3><p>Dedicated on-site repair, resizing, ultrasonic cleaning, polishing &amp; heirloom restoration service.</p></div></div>
+          <div class="trust-card"><div class="trust-icon">▣</div><div><h3>Modern Payments &amp; GST</h3><p>Credit/debit cards, UPI, Google Pay, NFC tap-to-pay &amp; clean printed GST invoices every time.</p></div></div>
+          <div class="trust-card"><div class="trust-icon">☺</div><div><h3>Polite, Helpful Team</h3><p>Most-praised in customer reviews for warm hospitality, honest advice &amp; unhurried family guidance.</p></div></div>
         </div>
       </div>
     </section>

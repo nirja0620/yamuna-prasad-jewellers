@@ -83,7 +83,7 @@
 
   let RATES = { ...FALLBACK_RATES };
   let LIVE_MARKET = null;
-  let lrUnit = 10;
+  let lrUnit = 1;
   let lrInclGst = false;
   let lrCityFilter = '';
 
@@ -121,9 +121,9 @@
     en: {
       brand_short: 'Yamuna Prasad Krishna Kumar', brand_sub: 'Jewellers · Rajendra Nagar, Motihari',
       u_track: 'Track', u_video: 'Video Call', u_saved: 'Shortlist',
-      nav_all: 'All Jewellery', nav_bridal: 'Bridal Sets', nav_gold: 'Gold', nav_diamond: 'Diamonds',
+      nav_all: 'All Jewellery', nav_bridal: 'Bridal', nav_gold: 'Gold', nav_diamond: 'Diamonds',
       nav_earrings: 'Jhumkas', nav_bangles: 'Bangles', nav_silver: 'Silver', nav_films: 'Reels',
-      nav_live: 'Live Rates', nav_calc: 'Rate & Exchange', nav_showroom: 'Showroom', nav_book: 'Book Showroom Visit →',
+      nav_live: 'Live Rates', nav_calc: 'Rate & Exchange', nav_trust: 'Why Us', nav_showroom: 'Showroom', nav_book: 'Book Visit →',
       h1_title: 'Crafted Like <em>Heritage</em>.<br />Worn Like Grace.',
       h1_sub: "Explore North Bihar's trusted 4.8★ showroom for 22K gold bridal sets, sparkling diamonds, handcrafted jhumkas & pure silver — with live transparent rates updated straight from our counter.",
       cta_explore: 'Explore Collection', cta_book: 'Book Private Viewing',
@@ -133,9 +133,9 @@
     hi: {
       brand_short: 'यमुना प्रसाद कृष्ण कुमार', brand_sub: 'ज्वैलर्स · राजेंद्र नगर, मोतिहारी',
       u_track: 'ट्रैक करें', u_video: 'वीडियो कॉल', u_saved: 'शॉर्टलिस्ट',
-      nav_all: 'सभी गहने', nav_bridal: 'ब्राइडल सेट', nav_gold: 'सोना', nav_diamond: 'डायमंड',
-      nav_earrings: 'झुमके', nav_bangles: 'कंगन', nav_silver: 'चांदी', nav_films: 'वीडियो रील्स',
-      nav_live: 'लाइव भाव', nav_calc: 'भाव व एक्सचेंज', nav_showroom: 'शोरूम', nav_book: 'अपॉइंटमेंट बुक करें →',
+      nav_all: 'सभी गहने', nav_bridal: 'ब्राइडल', nav_gold: 'सोना', nav_diamond: 'डायमंड',
+      nav_earrings: 'झुमके', nav_bangles: 'कंगन', nav_silver: 'चांदी', nav_films: 'रील्स',
+      nav_live: 'लाइव भाव', nav_calc: 'भाव व एक्सचेंज', nav_trust: 'क्यों चुनें', nav_showroom: 'शोरूम', nav_book: 'बुक करें →',
       h1_title: 'पीढ़ियों की <em>विरासत</em>,<br />शाही सुंदरता।',
       h1_sub: 'उत्तर बिहार का भरोसेमंद 4.8★ शोरूम — 22K शुद्ध गोल्ड, डायमंड, दुल्हन के लेटेस्ट हार और चांदी के आभूषण, लाइव अपडेटेड रेट के साथ।',
       cta_explore: 'कलेक्शन देखें', cta_book: 'अपॉइंटमेंट बुक करें',
@@ -209,13 +209,13 @@
     const activeTop22 = LIVE_MARKET?.perGram?.g22 || RATES.gold22;
     $('topRate22').textContent = `${inr(activeTop22)}/g`;
     $('tile24').textContent = inr(RATES.gold24);
-    $('tile24Sub').textContent = `per gram · ${inr(RATES.gold24 * 10)} / 10g`;
+    $('tile24Sub').textContent = `per 1g · 999 Pure`;
     $('tile22').textContent = inr(RATES.gold22);
-    $('tile22Sub').textContent = `per gram · ${inr(RATES.gold22 * 10)} / 10g`;
+    $('tile22Sub').textContent = `per 1g · 916 Hallmark`;
     $('tile18').textContent = inr(RATES.gold18);
-    $('tile18Sub').textContent = `per gram · ${inr(RATES.gold18 * 10)} / 10g`;
+    $('tile18Sub').textContent = `per 1g · 750 Diamond`;
     $('tileSilver').textContent = inr(RATES.silver925);
-    $('tileSilverSub').textContent = `per gram · ${inr(RATES.silver925 * 1000)} / kg`;
+    $('tileSilverSub').textContent = `per 1g · 925 Sterling`;
 
     const updatedTxt = RATES.updatedAt
       ? `Showroom rate updated: ${new Date(RATES.updatedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}`
@@ -736,22 +736,17 @@
     const k = Number($('exPurity').value) || 22;
     const grossWt = Math.max(0, Number($('exWeight').value) || 0);
     const stoneDed = Math.max(0, Number($('exStoneDeduct')?.value) || 0);
-    const meltPct = Math.min(15, Math.max(0, Number($('exMeltPct')?.value) || 0));
     const netWt = Math.max(0, grossWt - stoneDed);
     const effRate = Math.round(RATES.gold24 * (k / 24));
-    const grossVal = effRate * netWt;
-    const meltDedVal = grossVal * (meltPct / 100);
-    const finalVal = Math.max(0, grossVal - meltDedVal);
+    const finalVal = Math.max(0, effRate * netWt);
     $('exBase24').textContent = `${inr(RATES.gold24)}/g`;
     if ($('exNetWt')) $('exNetWt').textContent = `${netWt.toFixed(2)} g`;
     $('exEffRate').textContent = `${inr(effRate)}/g`;
-    if ($('exGrossVal')) $('exGrossVal').textContent = inr(grossVal);
-    if ($('exDeductLbl')) $('exDeductLbl').textContent = `Melting Deduction (${meltPct}%)`;
-    if ($('exDeductVal')) $('exDeductVal').textContent = `− ${inr(meltDedVal)}`;
+    if ($('exGrossVal')) $('exGrossVal').textContent = inr(finalVal);
     $('exValue').textContent = inr(finalVal);
   }
   ['calcMetal', 'calcWeight', 'calcMaking', 'calcStone'].forEach((id) => $(id).addEventListener('input', updateBuyCalc));
-  ['exPurity', 'exWeight', 'exStoneDeduct', 'exMeltPct'].forEach((id) => $(id)?.addEventListener('input', updateExchangeCalc));
+  ['exPurity', 'exWeight', 'exStoneDeduct'].forEach((id) => $(id)?.addEventListener('input', updateExchangeCalc));
 
   document.querySelectorAll('.calc-tab').forEach((t) => {
     t.addEventListener('click', () => {
@@ -1050,8 +1045,8 @@
   $('mbbTrackBtn')?.addEventListener('click', () => { $('trackModal').hidden = false; });
   $('mqbRatesBtn')?.addEventListener('click', () => { $('rateModal').hidden = false; });
   $('inlineTrackBtn').addEventListener('click', () => { $('trackModal').hidden = false; });
-  $('mobileTrackTrigger').addEventListener('click', () => { $('mobileDrawer').hidden = true; $('trackModal').hidden = false; });
-  $('quickVideoCallBtn').addEventListener('click', () => prefillBooking('Live Video-Call Shopping', 'Please arrange a live video call tour of gold & diamond designs.'));
+  $('mobileTrackTrigger')?.addEventListener('click', () => { $('mobileDrawer').hidden = true; $('trackModal').hidden = false; });
+  $('quickVideoCallBtn')?.addEventListener('click', () => prefillBooking('Live Video-Call Shopping', 'Please arrange a live video call tour of gold & diamond designs.'));
   $('openTrayBtn').addEventListener('click', () => { $('trayDrawer').hidden = false; });
   $('closeTrayBtn').addEventListener('click', () => { $('trayDrawer').hidden = true; });
   $('trayDrawer').addEventListener('click', (e) => { if (e.target === $('trayDrawer')) $('trayDrawer').hidden = true; });
@@ -1189,6 +1184,78 @@
   }, { threshold: 0.04, rootMargin: '0px 0px 60px 0px' });
 
   revealTargets.forEach((el) => revealIO.observe(el));
+
+  /* -------------------------------------------------------------------------
+     Scroll-Spy Active Navigation Highlighter + Live "Now Viewing" Indicator
+     ------------------------------------------------------------------------- */
+  const SPY_SECTIONS = [
+    { id: 'campaignAds', spy: 'campaign', label: 'Campaigns & Bridal Showcase' },
+    { id: 'collections', spy: 'collections', label: 'Collections · Bridal · Gold · Diamonds · Jhumkas · Bangles · Silver' },
+    { id: 'films', spy: 'films', label: 'Reels & Ad Films' },
+    { id: 'live-rates', spy: 'live-rates', label: 'Live Gold & Silver Rates (All Cities)' },
+    { id: 'calculator', spy: 'calculator', label: 'Price & Exchange Calculator' },
+    { id: 'trust', spy: 'trust', label: 'Why Families Choose Us' },
+    { id: 'showroom', spy: 'showroom', label: 'Motihari Showroom Gallery' },
+    { id: 'reviews', spy: 'reviews', label: '4.8★ Customer Reviews' },
+    { id: 'faq', spy: 'faq', label: 'FAQs' },
+    { id: 'book', spy: 'book', label: 'Book Showroom Appointment' }
+  ];
+  const spyNavLinks = Array.from(document.querySelectorAll('#subnavLinks a[data-spy]'));
+  const spyIndicator = $('spyIndicator');
+  const spyIndicatorText = $('spyIndicatorText');
+  let lastSpyId = '';
+
+  function setActiveSpy(secId) {
+    if (secId === lastSpyId) return;
+    lastSpyId = secId;
+    const meta = SPY_SECTIONS.find((s) => s.id === secId);
+    spyNavLinks.forEach((a) => {
+      const match = Boolean(meta && a.dataset.spy === meta.spy);
+      // For collections highlight only "All Jewellery" so 7 department tabs don't all light up simultaneously
+      const isPrimary = a.dataset.spy === 'collections' ? a.dataset.navCat === 'all' : true;
+      a.classList.toggle('is-active', match && isPrimary);
+    });
+    if (spyIndicator && spyIndicatorText) {
+      if (meta && window.scrollY > 220) {
+        spyIndicator.hidden = false;
+        spyIndicatorText.textContent = `Viewing: ${meta.label}`;
+      } else {
+        spyIndicator.hidden = true;
+      }
+    }
+    const activeLink = document.querySelector('#subnavLinks a.is-active');
+    if (activeLink && window.innerWidth <= 960) {
+      activeLink.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
+  }
+
+  function updateScrollSpy() {
+    if (!spyNavLinks.length) return;
+    if (window.scrollY < 220) {
+      if (spyIndicator) spyIndicator.hidden = true;
+      if (lastSpyId !== '') {
+        lastSpyId = '';
+        spyNavLinks.forEach((a) => a.classList.remove('is-active'));
+      }
+      return;
+    }
+    const probeY = window.scrollY + Math.min(240, window.innerHeight * 0.32);
+    let currentId = '';
+    for (const s of SPY_SECTIONS) {
+      const el = $(s.id);
+      if (!el) continue;
+      if (el.offsetTop <= probeY) currentId = s.id;
+    }
+    setActiveSpy(currentId);
+  }
+  let spyRaf = false;
+  window.addEventListener('scroll', () => {
+    if (!spyRaf) {
+      spyRaf = true;
+      requestAnimationFrame(() => { spyRaf = false; updateScrollSpy(); });
+    }
+  }, { passive: true });
+  setTimeout(updateScrollSpy, 250);
 
   /* -------------------------------------------------------------------------
      Always Open at Top (prevents mid-page scroll restoration on mobile/desktop)
