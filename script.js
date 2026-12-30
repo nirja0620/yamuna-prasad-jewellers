@@ -352,12 +352,20 @@
      ------------------------------------------------------------------------- */
   const slides = Array.from(document.querySelectorAll('.hero-slide'));
   const dots = Array.from(document.querySelectorAll('.hero-dot'));
-  // Skip autoplay hero video on slow connections or Data Saver mode
+  // Skip heavy hero video streaming on mobile phones, slow networks, or Data Saver mode
+  const isMobileViewport = window.matchMedia('(max-width: 768px)').matches;
   const netConn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
   const isSlowNet = Boolean(netConn && (netConn.saveData || /2g|slow-2g/i.test(netConn.effectiveType || '')));
-  if (isSlowNet) {
-    const hv = $('heroVideo');
-    if (hv) { hv.preload = 'none'; hv.autoplay = false; hv.pause(); }
+  const skipAutoVideo = isMobileViewport || isSlowNet;
+  const heroVidInit = $('heroVideo');
+  if (heroVidInit) {
+    if (skipAutoVideo) {
+      heroVidInit.preload = 'none';
+      heroVidInit.autoplay = false;
+      heroVidInit.pause();
+    } else {
+      heroVidInit.play().catch(() => {});
+    }
   }
 
   function showSlide(i) {
@@ -366,7 +374,7 @@
       const isActive = idx === activeSlide;
       s.classList.toggle('active', isActive);
       const v = s.querySelector('video');
-      if (v && !isSlowNet) {
+      if (v && !skipAutoVideo) {
         if (isActive) v.play().catch(() => {});
         else v.pause();
       }
@@ -1142,7 +1150,7 @@
   // Pause hero video immediately when scrolled past hero (huge CPU/GPU win!)
   const heroSection = document.querySelector('.hero-carousel');
   const heroVid = $('heroVideo');
-  if (heroSection && heroVid) {
+  if (heroSection && heroVid && !skipAutoVideo) {
     new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting && activeSlide === 0) heroVid.play().catch(() => {});
@@ -1204,6 +1212,7 @@
   const spyIndicator = $('spyIndicator');
   const spyIndicatorText = $('spyIndicatorText');
   let lastSpyId = '';
+  let navCenterTimer = null;
 
   function setActiveSpy(secId) {
     if (secId === lastSpyId) return;
@@ -1223,9 +1232,17 @@
         spyIndicator.hidden = true;
       }
     }
-    const activeLink = document.querySelector('#subnavLinks a.is-active');
-    if (activeLink && window.innerWidth <= 960) {
-      activeLink.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    // Never call scrollIntoView during active touch scroll — center subnav gently after scroll settles!
+    if (window.innerWidth <= 960) {
+      clearTimeout(navCenterTimer);
+      navCenterTimer = setTimeout(() => {
+        const activeLink = document.querySelector('#subnavLinks a.is-active');
+        const track = document.querySelector('.subnav__inner');
+        if (activeLink && track) {
+          const targetLeft = activeLink.offsetLeft - (track.clientWidth / 2) + (activeLink.offsetWidth / 2);
+          track.scrollLeft = Math.max(0, targetLeft);
+        }
+      }, 140);
     }
   }
 
