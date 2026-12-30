@@ -71,10 +71,10 @@
     <div class="container top-bar__inner">
       <p class="top-bar__msg" id="announcementBar"><strong>Yamuna Prasad Krishna Kumar Jewellers</strong> · Motihari · 4.8★ (663 Google Reviews) · Open Daily 10 AM – 8 PM</p>
       <div class="top-bar__right">
-        <button type="button" class="live-rate-pill" id="openRateModalBtn" aria-label="View today's gold and silver rates">
-          <span class="pulse-dot"></span>
+        <button type="button" class="live-rate-pill" id="openRateModalBtn" aria-label="View live gold and silver rates across Indian cities">
+          <span class="live-badge"><span class="pulse-dot"></span>LIVE</span>
           <span>22K: <strong id="topRate22">₹7,195/g</strong></span>
-          <span style="opacity:.7">· Today's Rates ▾</span>
+          <span class="live-pill-sub">· All Cities ▾</span>
         </button>
         <div class="lang-switch" role="group" aria-label="Language switcher">
           <button type="button" data-lang="en" class="active">EN</button>
@@ -134,6 +134,7 @@
           <a href="#collections" data-nav-cat="bangles" data-i18n="nav_bangles">Bangles</a>
           <a href="#collections" data-nav-cat="silver" data-i18n="nav_silver">Silver</a>
           <a href="#films" data-i18n="nav_films">Reels</a>
+          <a href="#live-rates" data-i18n="nav_live">Live Rates</a>
           <a href="#calculator" data-i18n="nav_calc">Rate & Exchange</a>
           <a href="#showroom" data-i18n="nav_showroom">Showroom</a>
         </div>
@@ -153,6 +154,7 @@
       <a href="#collections" data-nav-cat="bridal">Bridal Sets</a>
       <a href="#collections" data-nav-cat="diamond">Diamonds</a>
       <a href="#films">Watch the Sparkle</a>
+      <a href="#live-rates">Live Gold Rates (All Cities)</a>
       <a href="#calculator">Rate & Gold Exchange</a>
       <a href="#showroom">Real Showroom Photos</a>
       <a href="#reviews">4.8★ Reviews</a>
@@ -603,6 +605,79 @@
               <p>A shimmering sweep across layered necklaces, bangles, and fine sets.</p>
             </div>
           </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         Live Online Gold & Silver Market Rates (All Purities + All Cities)
+         ====================================================================== -->
+    <section class="section section--ivory" id="live-rates" aria-label="Live online gold and silver rates across Indian cities">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="lr-eyebrow-live"><span class="pulse-dot"></span> LIVE ONLINE MARKET</span>
+            <h2 class="section-title">Live Gold &amp; <em>Silver Rates</em></h2>
+            <p class="section-lead">Real-time bullion benchmark for 24K, 22K, 18K, 14K gold &amp; silver across major Indian cities — auto-updated online every 5 minutes.</p>
+          </div>
+          <div class="lr-controls">
+            <div class="lr-unit-pills" role="group" aria-label="Weight unit">
+              <button type="button" class="lr-unit-btn" data-lr-unit="1">1g</button>
+              <button type="button" class="lr-unit-btn" data-lr-unit="8">8g</button>
+              <button type="button" class="lr-unit-btn active" data-lr-unit="10">10g</button>
+            </div>
+            <label class="lr-gst-toggle">
+              <input type="checkbox" id="lrInclGst" />
+              <span>Incl. 3% GST</span>
+            </label>
+            <button type="button" class="btn btn-outline btn-sm" id="lrRefreshBtn">↻ Refresh</button>
+          </div>
+        </div>
+
+        <!-- Live Purity Cards: 24K, 22K, 18K, 14K, Silver 999, Silver 925 -->
+        <div class="lr-cards-grid" id="lrPurityCards">
+          <div class="lr-card"><span class="lr-card__tag">Pure Gold · Coins</span><span class="lr-card__lbl">24K Gold (999)</span><strong class="lr-card__val" id="lrVal24">—</strong><span class="lr-card__sub" id="lrSub24">Loading live market...</span></div>
+          <div class="lr-card lr-card--highlight"><span class="lr-card__tag">Bridal &amp; Hallmark</span><span class="lr-card__lbl">22K Gold (916)</span><strong class="lr-card__val" id="lrVal22">—</strong><span class="lr-card__sub" id="lrSub22">Loading live market...</span></div>
+          <div class="lr-card"><span class="lr-card__tag">Diamond Jewellery</span><span class="lr-card__lbl">18K Gold (750)</span><strong class="lr-card__val" id="lrVal18">—</strong><span class="lr-card__sub" id="lrSub18">Loading live market...</span></div>
+          <div class="lr-card"><span class="lr-card__tag">Everyday Lightweight</span><span class="lr-card__lbl">14K Gold (585)</span><strong class="lr-card__val" id="lrVal14">—</strong><span class="lr-card__sub" id="lrSub14">Loading live market...</span></div>
+          <div class="lr-card"><span class="lr-card__tag">Coins &amp; Bars</span><span class="lr-card__lbl">999 Pure Silver</span><strong class="lr-card__val" id="lrValS999">—</strong><span class="lr-card__sub" id="lrSubS999">Loading live market...</span></div>
+          <div class="lr-card"><span class="lr-card__tag">Payal &amp; Jewellery</span><span class="lr-card__lbl">925 Sterling Silver</span><strong class="lr-card__val" id="lrValS925">—</strong><span class="lr-card__sub" id="lrSubS925">Loading live market...</span></div>
+        </div>
+
+        <!-- Live Global Spot & Update Status Strip -->
+        <div class="lr-meta-strip" id="lrMetaStrip">
+          <span id="lrStatusBadge" class="lr-status-chip">● Connecting live feed...</span>
+          <span id="lrSpotInfo">Spot: XAU — · XAG — · USD/INR —</span>
+          <span id="lrUpdatedAt">Auto-refresh every 5 min</span>
+        </div>
+
+        <!-- All Major Indian Cities Table -->
+        <div class="lr-city-panel">
+          <div class="lr-city-head">
+            <div>
+              <h3>All Major Cities — Live Indicative Rates</h3>
+              <p id="lrCityUnitSub">Prices shown per 10g (Gold) &amp; per 1 kg (Silver), ex-GST &amp; making charges.</p>
+            </div>
+            <input type="search" id="lrCitySearch" class="lr-city-search" placeholder="Search city (e.g. Patna, Delhi, Mumbai)..." aria-label="Search city" />
+          </div>
+          <div class="lr-table-wrap">
+            <table class="lr-city-table">
+              <thead>
+                <tr>
+                  <th>City</th>
+                  <th id="lrTh24">24K (999) / 10g</th>
+                  <th id="lrTh22">22K (916) / 10g</th>
+                  <th id="lrTh18">18K (750) / 10g</th>
+                  <th id="lrTh14">14K (585) / 10g</th>
+                  <th>Silver 999 / kg</th>
+                </tr>
+              </thead>
+              <tbody id="lrCityBody">
+                <tr><td colspan="6" style="text-align:center;color:var(--ink-muted);padding:20px">Fetching live market rates for Indian cities...</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="lr-disclaimer"><strong>Note:</strong> Live market figures are calculated in real time from international XAU/XAG spot × live USD/INR + 6% Indian Customs Duty with typical city bullion spreads (making charges excluded). Final Motihari billing always follows our showroom counter rate shown above.</p>
         </div>
       </div>
     </section>
@@ -1084,11 +1159,15 @@
   <div class="modal-backdrop" id="rateModal" hidden>
     <div class="modal-card modal-card--sm">
       <button type="button" class="modal-close" data-close="rateModal">×</button>
-      <span class="eyebrow">Live Showroom Board</span>
-      <h3 class="section-title" style="font-size:2rem">Today's <em>Gold & Silver</em> Rates</h3>
-      <p style="font-size:0.82rem;color:var(--ink-muted);margin-top:4px" id="rateModalUpdated">Synced live from our Admin Panel</p>
+      <span class="lr-eyebrow-live" style="margin-bottom:6px"><span class="pulse-dot"></span> LIVE GOLD &amp; SILVER</span>
+      <h3 class="section-title" style="font-size:2rem;margin-top:4px">Today's <em>Gold &amp; Silver</em> Rates</h3>
+      <p style="font-size:0.8rem;color:var(--ink-muted);margin-top:4px" id="rateModalUpdated">Synced live online &amp; from our Motihari showroom</p>
+      <div id="rateModalLiveWrap" style="margin-top:12px"></div>
       <div class="rate-modal-grid" id="rateModalGrid"></div>
-      <a href="#calculator" class="btn btn-emerald" style="width:100%" data-close="rateModal">Open Budget & Exchange Calculator</a>
+      <div style="display:grid;gap:8px;margin-top:12px">
+        <a href="#live-rates" class="btn btn-gold" style="width:100%" data-close="rateModal">See All Cities Live Rates ↓</a>
+        <a href="#calculator" class="btn btn-emerald" style="width:100%" data-close="rateModal">Open Budget &amp; Exchange Calculator</a>
+      </div>
     </div>
   </div>
 

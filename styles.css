@@ -193,6 +193,7 @@ a {
 }
 
 #films,
+#live-rates,
 #calculator,
 #showroom,
 #reviews,
@@ -3538,5 +3539,296 @@ html {
   }
   .container {
     padding: 0 16px;
+  }
+}
+
+/* ============================================================================
+   Live Online Gold & Silver Market Rates (Top Badge + Full All-Cities Section)
+   ============================================================================ */
+.live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #14532d;
+  border: 1px solid rgba(74, 222, 128, 0.55);
+  color: #bbf7d0;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  line-height: 1.25;
+}
+.live-badge .pulse-dot {
+  width: 6px;
+  height: 6px;
+  background: #4ade80;
+  box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.3);
+}
+.live-pill-sub {
+  opacity: 0.78;
+}
+.lr-eyebrow-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #002E21;
+  border: 1px solid rgba(179, 138, 55, 0.55);
+  color: #FFEFD7;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.lr-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.lr-unit-pills {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  padding: 3px;
+  gap: 2px;
+}
+.lr-unit-btn {
+  padding: 6px 13px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  transition: background 0.18s, color 0.18s;
+}
+.lr-unit-btn.active {
+  background: var(--emerald-deep);
+  color: var(--gold-light);
+}
+.lr-gst-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--emerald-deep);
+  cursor: pointer;
+}
+.lr-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+.lr-card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+}
+.lr-card--highlight {
+  background: linear-gradient(155deg, #002E21 0%, #0B4635 100%);
+  border-color: var(--gold);
+  color: var(--ink-light);
+}
+.lr-card__tag {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--gold-deep);
+  font-weight: 700;
+}
+.lr-card--highlight .lr-card__tag {
+  color: var(--gold-light);
+}
+.lr-card__lbl {
+  font-family: var(--font-display);
+  font-size: 1.24rem;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--emerald-deep);
+}
+.lr-card--highlight .lr-card__lbl {
+  color: #fff;
+}
+.lr-card__val {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--ink);
+  margin-top: 2px;
+}
+.lr-card--highlight .lr-card__val {
+  color: var(--gold-light);
+}
+.lr-card__sub {
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+  line-height: 1.35;
+}
+.lr-card--highlight .lr-card__sub {
+  color: rgba(251, 249, 245, 0.84);
+}
+.lr-meta-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--cream);
+  border: 1px solid var(--line);
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+}
+.lr-status-chip {
+  font-weight: 700;
+  color: #166534;
+}
+.lr-status-chip.is-fallback {
+  color: #92400e;
+}
+.lr-city-panel {
+  margin-top: 22px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: clamp(16px, 2.5vw, 24px);
+  box-shadow: var(--shadow-sm);
+}
+.lr-city-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.lr-city-head h3 {
+  font-family: var(--font-display);
+  font-size: 1.65rem;
+  color: var(--emerald-deep);
+  line-height: 1.15;
+}
+.lr-city-head p {
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+  margin-top: 3px;
+}
+.lr-city-search {
+  min-width: 220px;
+  max-width: 100%;
+  padding: 9px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--ivory);
+  font-size: 0.82rem;
+}
+.lr-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.lr-city-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 640px;
+  font-size: 0.86rem;
+}
+.lr-city-table th {
+  text-align: left;
+  padding: 10px 12px;
+  background: var(--cream);
+  color: var(--emerald-deep);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-bottom: 2px solid var(--gold);
+  white-space: nowrap;
+}
+.lr-city-table td {
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.lr-city-table td:first-child {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  color: var(--emerald-deep);
+}
+.lr-city-table tbody tr:hover {
+  background: var(--ivory);
+}
+.lr-row-local {
+  background: rgba(11, 70, 53, 0.07) !important;
+}
+.lr-row-local td:first-child {
+  color: var(--emerald-deep);
+}
+.lr-local-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--emerald-deep);
+  color: var(--gold-light);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+.lr-disclaimer {
+  margin-top: 12px;
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+  line-height: 1.5;
+}
+.rm-subhead {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--emerald-deep);
+  margin: 10px 0 6px;
+}
+@media (max-width: 1120px) {
+  .lr-cards-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 680px) {
+  .live-pill-sub {
+    display: none;
+  }
+  .lr-cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .lr-card {
+    padding: 12px 11px;
+  }
+  .lr-card__val {
+    font-size: 1.05rem;
+  }
+  .lr-city-search {
+    width: 100%;
   }
 }

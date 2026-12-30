@@ -82,6 +82,25 @@
   let RAZORPAY = { enabled: false, keyId: '' };
 
   let RATES = { ...FALLBACK_RATES };
+  let LIVE_MARKET = null;
+  let lrUnit = 10;
+  let lrInclGst = false;
+  let lrCityFilter = '';
+
+  const DEFAULT_CITIES = [
+    { city: 'Motihari (Bihar)', state: 'Bihar', tag: 'Our City', delta24Per10g: 0, deltaSilverKg: 0 },
+    { city: 'Patna', state: 'Bihar', tag: 'Regional', delta24Per10g: 0, deltaSilverKg: 0 },
+    { city: 'Delhi', state: 'NCR', tag: 'Metro', delta24Per10g: 150, deltaSilverKg: 500 },
+    { city: 'Mumbai', state: 'Maharashtra', tag: 'Bullion Hub', delta24Per10g: 0, deltaSilverKg: 0 },
+    { city: 'Kolkata', state: 'West Bengal', tag: 'Metro', delta24Per10g: 100, deltaSilverKg: 500 },
+    { city: 'Chennai', state: 'Tamil Nadu', tag: 'South', delta24Per10g: 650, deltaSilverKg: 2000 },
+    { city: 'Hyderabad', state: 'Telangana', tag: 'South', delta24Per10g: 200, deltaSilverKg: 1500 },
+    { city: 'Bengaluru', state: 'Karnataka', tag: 'South', delta24Per10g: 250, deltaSilverKg: 1000 },
+    { city: 'Jaipur', state: 'Rajasthan', tag: 'North', delta24Per10g: 150, deltaSilverKg: 500 },
+    { city: 'Lucknow', state: 'Uttar Pradesh', tag: 'North', delta24Per10g: 150, deltaSilverKg: 500 },
+    { city: 'Ahmedabad', state: 'Gujarat', tag: 'West', delta24Per10g: 50, deltaSilverKg: 300 },
+    { city: 'Pune', state: 'Maharashtra', tag: 'West', delta24Per10g: 50, deltaSilverKg: 300 }
+  ];
 
   let CATALOGUE = [
     { id: 'yp-rani-haar', title: 'Maharani Layered Gold Haar', category: 'bridal', catLabel: 'Bridal Sets', occasion: 'bridal', purity: '22K Gold (916)', purityKey: '22k', weightGrams: 52, weightLabel: '42–65 g', makingPct: 12, fixedPrice: 0, stoneValue: 0, badge: 'In-Store Photo', isStore: true, inStock: true, featured: true, img: 'assets/images/shop-gallery-1.jpg', desc: 'Authentic multi-tier bridal Rani Haar photographed inside our Motihari showroom.' },
@@ -104,7 +123,7 @@
       u_track: 'Track', u_video: 'Video Call', u_saved: 'Shortlist',
       nav_all: 'All Jewellery', nav_bridal: 'Bridal Sets', nav_gold: 'Gold', nav_diamond: 'Diamonds',
       nav_earrings: 'Jhumkas', nav_bangles: 'Bangles', nav_silver: 'Silver', nav_films: 'Reels',
-      nav_calc: 'Rate & Exchange', nav_showroom: 'Showroom', nav_book: 'Book Showroom Visit →',
+      nav_live: 'Live Rates', nav_calc: 'Rate & Exchange', nav_showroom: 'Showroom', nav_book: 'Book Showroom Visit →',
       h1_title: 'Crafted Like <em>Heritage</em>.<br />Worn Like Grace.',
       h1_sub: "Explore North Bihar's trusted 4.8★ showroom for 22K gold bridal sets, sparkling diamonds, handcrafted jhumkas & pure silver — with live transparent rates updated straight from our counter.",
       cta_explore: 'Explore Collection', cta_book: 'Book Private Viewing',
@@ -116,7 +135,7 @@
       u_track: 'ट्रैक करें', u_video: 'वीडियो कॉल', u_saved: 'शॉर्टलिस्ट',
       nav_all: 'सभी गहने', nav_bridal: 'ब्राइडल सेट', nav_gold: 'सोना', nav_diamond: 'डायमंड',
       nav_earrings: 'झुमके', nav_bangles: 'कंगन', nav_silver: 'चांदी', nav_films: 'वीडियो रील्स',
-      nav_calc: 'भाव व एक्सचेंज', nav_showroom: 'शोरूम', nav_book: 'अपॉइंटमेंट बुक करें →',
+      nav_live: 'लाइव भाव', nav_calc: 'भाव व एक्सचेंज', nav_showroom: 'शोरूम', nav_book: 'अपॉइंटमेंट बुक करें →',
       h1_title: 'पीढ़ियों की <em>विरासत</em>,<br />शाही सुंदरता।',
       h1_sub: 'उत्तर बिहार का भरोसेमंद 4.8★ शोरूम — 22K शुद्ध गोल्ड, डायमंड, दुल्हन के लेटेस्ट हार और चांदी के आभूषण, लाइव अपडेटेड रेट के साथ।',
       cta_explore: 'कलेक्शन देखें', cta_book: 'अपॉइंटमेंट बुक करें',
@@ -187,7 +206,8 @@
     if (bar && SETTINGS.announcement) {
       bar.innerHTML = `<strong>${esc(SETTINGS.announcement.split('·')[0])}</strong>${SETTINGS.announcement.includes('·') ? ' · ' + esc(SETTINGS.announcement.split('·').slice(1).join('·')) : ''}`;
     }
-    $('topRate22').textContent = `${inr(RATES.gold22)}/g`;
+    const activeTop22 = LIVE_MARKET?.perGram?.g22 || RATES.gold22;
+    $('topRate22').textContent = `${inr(activeTop22)}/g`;
     $('tile24').textContent = inr(RATES.gold24);
     $('tile24Sub').textContent = `per gram · ${inr(RATES.gold24 * 10)} / 10g`;
     $('tile22').textContent = inr(RATES.gold22);
@@ -198,8 +218,11 @@
     $('tileSilverSub').textContent = `per gram · ${inr(RATES.silver925 * 1000)} / kg`;
 
     const updatedTxt = RATES.updatedAt
-      ? `Last updated: ${new Date(RATES.updatedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}`
+      ? `Showroom rate updated: ${new Date(RATES.updatedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}`
       : 'Live counter rate';
+    const topTitleTxt = LIVE_MARKET
+      ? `Online Live 22K: ${inr(LIVE_MARKET.perGram.g22)}/g · Showroom Counter 22K: ${inr(RATES.gold22)}/g (${LIVE_MARKET.fetchedAtIst})`
+      : updatedTxt;
     const vipFee = Number(SETTINGS.vipFee) > 0 ? Number(SETTINGS.vipFee) : 999;
     const upiId = SETTINGS.upiId || 'nirja@pingpay';
     const qrUrl = SETTINGS.qrUrl || 'assets/images/vip-upi-qr.jpg';
@@ -222,7 +245,7 @@
     if ($('rateUpdatedStamp')) $('rateUpdatedStamp').textContent = updatedTxt;
     if ($('exUpdatedStamp')) $('exUpdatedStamp').textContent = updatedTxt;
     if ($('rateModalUpdated')) $('rateModalUpdated').textContent = updatedTxt;
-    if ($('openRateModalBtn')) $('openRateModalBtn').title = updatedTxt;
+    if ($('openRateModalBtn')) $('openRateModalBtn').title = topTitleTxt;
 
     // Ready-to-Ship Privilege / Slow-Stock Promo Band + Full CMS Banners (Admin-Controlled!)
     const bn = SETTINGS.banners && typeof SETTINGS.banners === 'object' ? SETTINGS.banners : {};
@@ -264,12 +287,34 @@
         $('viewPromoItemsBtn').textContent = promoCount > 0 ? `View ${promoCount} Special Offer${promoCount > 1 ? 's' : ''} →` : 'View Collection →';
       }
     }
+    if ($('rateModalLiveWrap')) {
+      if (LIVE_MARKET?.perGram) {
+        const pg = LIVE_MARKET.perGram;
+        $('rateModalLiveWrap').innerHTML = `
+          <p class="rm-subhead">● Online Live Market (per gram · ex-GST)</p>
+          <div class="rate-modal-grid" style="margin-top:0">
+            ${[
+              ['24K Live (999)', `${inr(pg.g24)}/g`, `${inr(pg.g24 * 10)} / 10g`],
+              ['22K Live (916)', `${inr(pg.g22)}/g`, `${inr(pg.g22 * 10)} / 10g`],
+              ['18K Live (750)', `${inr(pg.g18)}/g`, `${inr(pg.g18 * 10)} / 10g`],
+              ['14K Live (585)', `${inr(pg.g14)}/g`, `${inr(pg.g14 * 10)} / 10g`],
+              ['999 Silver Live', `₹${pg.s999.toFixed(2)}/g`, `${inr(pg.s999 * 1000)} / kg`],
+              ['925 Silver Live', `₹${pg.s925.toFixed(2)}/g`, `${inr(pg.s925 * 1000)} / kg`]
+            ].map(([l, v, s]) => `<div class="rate-tile" style="border-color:rgba(179,138,55,.45)"><span class="rate-tile__lbl">${l}</span><div class="rate-tile__val">${v}</div><span class="rate-tile__sub">${s}</span></div>`).join('')}
+          </div>
+          <p class="rm-subhead">Motihari Showroom Counter Rate (Billing)</p>
+        `;
+      } else {
+        $('rateModalLiveWrap').innerHTML = `<p class="rm-subhead">Motihari Showroom Counter Rate</p>`;
+      }
+    }
     $('rateModalGrid').innerHTML = [
       ['24K Pure Gold', `${inr(RATES.gold24)}/g`, `${inr(RATES.gold24 * 10)} / 10g`],
       ['22K Gold (916)', `${inr(RATES.gold22)}/g`, `${inr(RATES.gold22 * 10)} / 10g`],
       ['18K Gold', `${inr(RATES.gold18)}/g`, `${inr(RATES.gold18 * 10)} / 10g`],
       ['925 Silver', `${inr(RATES.silver925)}/g`, `${inr(RATES.silver925 * 1000)} / kg`]
     ].map(([l, v, s]) => `<div class="rate-tile"><span class="rate-tile__lbl">${l}</span><div class="rate-tile__val">${v}</div><span class="rate-tile__sub">${s}</span></div>`).join('');
+    renderLiveRates();
 
     const cm = $('calcMetal');
     cm.innerHTML = `
@@ -1155,6 +1200,137 @@
   });
 
   /* -------------------------------------------------------------------------
+     Live Online Gold & Silver Market Rates (All Purities + All Indian Cities)
+     ------------------------------------------------------------------------- */
+  function renderLiveRates() {
+    if (!$('lrPurityCards')) return;
+    const gstMult = lrInclGst ? 1.03 : 1;
+    const isLive = Boolean(LIVE_MARKET?.perGram);
+    const pg = isLive
+      ? LIVE_MARKET.perGram
+      : {
+          g24: RATES.gold24,
+          g22: RATES.gold22,
+          g18: RATES.gold18,
+          g14: Math.round(RATES.gold24 * (14 / 24)),
+          s999: Number((RATES.silver925 / 0.925).toFixed(2)),
+          s925: Number(RATES.silver925)
+        };
+    const fmtUnit = (perG) => inr(perG * lrUnit * gstMult);
+    const unitLbl = lrUnit === 1 ? '1g' : `${lrUnit}g`;
+
+    if ($('topRate22')) $('topRate22').textContent = `${inr(pg.g22)}/g`;
+    if ($('mqbRate22')) $('mqbRate22').textContent = `${inr(pg.g22)}/g`;
+
+    const setCard = (valId, subId, priceTxt, subTxt) => {
+      if ($(valId)) $(valId).textContent = priceTxt;
+      if ($(subId)) $(subId).textContent = subTxt;
+    };
+    const gstTag = lrInclGst ? 'incl. 3% GST' : 'ex-GST';
+    setCard('lrVal24', 'lrSub24', fmtUnit(pg.g24), `${inr(pg.g24 * gstMult)}/g · Showroom: ${inr(RATES.gold24)}/g`);
+    setCard('lrVal22', 'lrSub22', fmtUnit(pg.g22), `${inr(pg.g22 * gstMult)}/g · Showroom: ${inr(RATES.gold22)}/g`);
+    setCard('lrVal18', 'lrSub18', fmtUnit(pg.g18), `${inr(pg.g18 * gstMult)}/g · Showroom: ${inr(RATES.gold18)}/g`);
+    setCard('lrVal14', 'lrSub14', fmtUnit(pg.g14), `${inr(pg.g14 * gstMult)}/g · ${unitLbl} ${gstTag}`);
+    setCard('lrValS999', 'lrSubS999', fmtUnit(pg.s999), `${inr(pg.s999 * 1000 * gstMult)} / kg`);
+    setCard('lrValS925', 'lrSubS925', fmtUnit(pg.s925), `${inr(pg.s925 * 1000 * gstMult)}/kg · Showroom: ${inr(RATES.silver925)}/g`);
+
+    if ($('lrStatusBadge')) {
+      if (isLive) {
+        $('lrStatusBadge').className = 'lr-status-chip';
+        $('lrStatusBadge').textContent = LIVE_MARKET.stale ? '● Live Feed (Cached)' : '● LIVE Online Market Feed';
+      } else {
+        $('lrStatusBadge').className = 'lr-status-chip is-fallback';
+        $('lrStatusBadge').textContent = '● Showing Showroom Counter Rates';
+      }
+    }
+    if ($('lrSpotInfo')) {
+      $('lrSpotInfo').textContent = isLive && LIVE_MARKET.spot
+        ? `Spot: XAU $${LIVE_MARKET.spot.xauUsd.toLocaleString('en-US')}/oz · XAG $${LIVE_MARKET.spot.xagUsd}/oz · USD/INR ₹${LIVE_MARKET.spot.usdInr} (+${LIVE_MARKET.dutyPct || 6}% Duty)`
+        : 'Connects automatically to live global bullion & USD/INR feed';
+    }
+    if ($('lrUpdatedAt')) {
+      $('lrUpdatedAt').textContent = isLive
+        ? `Updated: ${LIVE_MARKET.fetchedAtIst} · Auto every 5 min`
+        : 'Press Refresh to fetch live online rates';
+    }
+
+    if ($('lrTh24')) $('lrTh24').textContent = `24K (999) / ${unitLbl}`;
+    if ($('lrTh22')) $('lrTh22').textContent = `22K (916) / ${unitLbl}`;
+    if ($('lrTh18')) $('lrTh18').textContent = `18K (750) / ${unitLbl}`;
+    if ($('lrTh14')) $('lrTh14').textContent = `14K (585) / ${unitLbl}`;
+    if ($('lrCityUnitSub')) {
+      $('lrCityUnitSub').textContent = `Prices shown per ${unitLbl} (Gold) & per 1 kg (Silver), ${gstTag}, making charges excluded.`;
+    }
+
+    const tbody = $('lrCityBody');
+    if (!tbody) return;
+    const cities = Array.isArray(LIVE_MARKET?.cities) && LIVE_MARKET.cities.length ? LIVE_MARKET.cities : DEFAULT_CITIES;
+    const q = lrCityFilter.trim().toLowerCase();
+    const filtered = cities.filter((c) => !q || `${c.city} ${c.state} ${c.tag}`.toLowerCase().includes(q));
+    if (!filtered.length) {
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--ink-muted);padding:18px">No matching city found for "${esc(lrCityFilter)}".</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = filtered.map((c) => {
+      const d24PerG = (Number(c.delta24Per10g) || 0) / 10;
+      const g24 = pg.g24 + d24PerG;
+      const g22 = g24 * (22 / 24);
+      const g18 = g24 * (18 / 24);
+      const g14 = g24 * (14 / 24);
+      const sKg = pg.s999 * 1000 + (Number(c.deltaSilverKg) || 0);
+      const isLocal = /motihari/i.test(c.city);
+      const localBadge = isLocal
+        ? `<span class="lr-local-tag">Our City</span><div style="font-size:0.72rem;font-weight:500;color:var(--ink-muted);margin-top:2px">Showroom Counter: 22K ${inr(RATES.gold22)}/g · 24K ${inr(RATES.gold24)}/g</div>`
+        : `<div style="font-size:0.7rem;font-weight:400;color:var(--ink-soft)">${esc(c.state)}</div>`;
+      return `
+        <tr class="${isLocal ? 'lr-row-local' : ''}">
+          <td>${esc(c.city)}${localBadge}</td>
+          <td>${inr(g24 * lrUnit * gstMult)}</td>
+          <td><strong>${inr(g22 * lrUnit * gstMult)}</strong></td>
+          <td>${inr(g18 * lrUnit * gstMult)}</td>
+          <td>${inr(g14 * lrUnit * gstMult)}</td>
+          <td>${inr(sKg * gstMult)}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  async function loadLiveBullionRates(force = false) {
+    const btn = $('lrRefreshBtn');
+    if (btn && force) { btn.disabled = true; btn.textContent = '↻ Updating...'; }
+    try {
+      const res = await fetch(apiUrl(`/api/live-rates${force ? '?refresh=1' : ''}`), { cache: force ? 'no-store' : 'default' });
+      if (!res.ok) throw new Error('feed unavailable');
+      const data = await res.json();
+      if (data?.ok && data?.perGram?.g24) {
+        LIVE_MARKET = data;
+        applySettingsAndRates();
+      }
+    } catch {
+      renderLiveRates();
+    } finally {
+      if (btn && force) { btn.disabled = false; btn.textContent = '↻ Refresh'; }
+    }
+  }
+
+  document.querySelectorAll('[data-lr-unit]').forEach((b) => {
+    b.addEventListener('click', () => {
+      lrUnit = Number(b.dataset.lrUnit) || 10;
+      document.querySelectorAll('[data-lr-unit]').forEach((x) => x.classList.toggle('active', Number(x.dataset.lrUnit) === lrUnit));
+      renderLiveRates();
+    });
+  });
+  $('lrInclGst')?.addEventListener('change', (e) => {
+    lrInclGst = Boolean(e.target.checked);
+    renderLiveRates();
+  });
+  $('lrRefreshBtn')?.addEventListener('click', () => loadLiveBullionRates(true));
+  $('lrCitySearch')?.addEventListener('input', (e) => {
+    lrCityFilter = e.target.value || '';
+    renderLiveRates();
+  });
+
+  /* -------------------------------------------------------------------------
      Boot
      ------------------------------------------------------------------------- */
   $('yearNow').textContent = new Date().getFullYear();
@@ -1163,4 +1339,8 @@
   renderProducts();
   updateTrayUI();
   loadCloudStore();
+  loadLiveBullionRates(false);
+  setInterval(() => {
+    if (document.visibilityState === 'visible') loadLiveBullionRates(false);
+  }, 5 * 60 * 1000);
 })();
